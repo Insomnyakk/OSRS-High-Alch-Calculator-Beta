@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSRS High Alch & Money-Making Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-extrabold text-sm">
+                    HA
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white leading-tight">OSRS Flip &amp; Alch Tracker</h1>
+                    <p class="text-[11px] text-slate-400">Live Wiki GE Prices • <span id="last-updated">Waiting for sync...</span></p>
+                </div>
+            </div>
+
+            <!-- Live Rune Badges & Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
+                    <img src="https://oldschool.runescape.wiki/images/Nature_rune.png" onerror="this.style.display='none'" alt="" class="w-4 h-4 object-contain" />
+                    <span class="text-slate-400 hidden sm:inline">Nat:</span>
+                    <input id="nat-override" type="number" min="1" placeholder="Auto" class="w-16 bg-slate-900 text-amber-300 font-mono font-semibold text-right px-1.5 py-0.5 rounded border border-slate-700 focus:outline-none focus:border-amber-500" title="Leave blank for live GE price, or enter your custom Nature Rune cost" />
+                    <span id="nat-live-label" class="text-emerald-400 font-mono font-semibold">---</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-slate-800/80 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
+                    <img src="https://oldschool.runescape.wiki/images/Cosmic_rune.png" onerror="this.style.display='none'" alt="" class="w-4 h-4 object-contain" />
+                    <span class="text-slate-400 hidden sm:inline">Cosmic:</span>
+                    <span id="cosmic-live-label" class="text-sky-400 font-mono font-semibold">---</span>
+                </div>
+
+                <button id="btn-backup" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                    Backup
+                </button>
+
+                <button id="btn-discord" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition">
+                    Discord
+                </button>
+
+                <button id="btn-refresh" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition flex items-center gap-1.5">
+                    <span id="refresh-label">Refresh</span>
+                    <span id="refresh-countdown" class="font-mono opacity-80">(60s)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-1 pb-2">
+            <button data-tab="alch" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-amber-500 text-slate-950">High Alch</button>
+            <button data-tab="potions" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">Potion Decanting</button>
+            <button data-tab="enchant" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">Crafting &amp; Enchanting</button>
+            <button data-tab="bows" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">Fletching &amp; Bows</button>
+            <button data-tab="planner" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800">1-Hour Planner</button>
+        </div>
+    </header>
+
+    <!-- Error / Notice Banner -->
+    <div id="status-banner" class="hidden max-w-7xl mx-auto w-full px-4 mt-3">
+        <div id="status-banner-inner" class="rounded-xl px-4 py-2.5 text-xs font-medium bg-red-500/15 border border-red-500/30 text-red-300 flex items-center justify-between">
+            <span id="status-banner-text"></span>
+            <button type="button" onclick="document.getElementById('status-banner').classList.add('hidden')" class="ml-3 hover:text-white">✕</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto w-full px-4 py-5 flex-1 space-y-6">
+
+        <!-- ==================== TAB 1: HIGH ALCH ==================== -->
+        <section id="view-alch" class="space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">High Alch Potential Profit</h2>
+                        <p id="alch-pot-sub" class="text-xs text-slate-400">Select an item and adjust your time window or Bulk Mode.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="alch-pot-item" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                            <option value="all">Best Profitable Item</option>
+                        </select>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input id="alch-bulk-toggle" type="checkbox" class="accent-amber-500 rounded" />
+                            <span>Bulk Mode</span>
+                        </label>
+                        <input id="alch-bulk-qty" type="number" min="1" value="1000" class="hidden w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1 text-xs font-mono text-amber-300 text-right" />
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer" title="Respects 4h GE trade limits">
+                            <input id="alch-cont-toggle" type="checkbox" class="accent-emerald-500 rounded" checked />
+                            <span>Continuous</span>
+                        </label>
+                    </div>
+                </div>
+                <div id="alch-slider-row" class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
+                    <input id="alch-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-amber-500" />
+                    <span id="alch-time-label" class="text-xs font-mono font-semibold text-amber-300 w-16 text-right">60 min</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Est. Profit</div>
+                        <div id="alch-pot-profit" class="text-base font-bold font-mono text-emerald-400">+0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Capital Needed</div>
+                        <div id="alch-pot-capital" class="text-base font-bold font-mono text-white">0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">ROI</div>
+                        <div id="alch-pot-roi" class="text-base font-bold font-mono text-amber-300">0.0%</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Total Magic XP</div>
+                        <div id="alch-pot-xp" class="text-base font-bold font-mono text-sky-400">0 XP</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="relative flex-1 min-w-[220px]">
+                    <input id="item-search" type="text" placeholder="Search OSRS item to add to watchlist..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500" autocomplete="off" />
+                    <div id="search-results" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-60 overflow-y-auto z-20"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-2 rounded-xl cursor-pointer">
+                        <input id="alch-profitable-only" type="checkbox" class="accent-emerald-500 rounded" />
+                        <span>Profitable Only</span>
+                    </label>
+                    <button id="btn-toggle-anomaly" type="button" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
+                        Anomaly Scanner
+                    </button>
+                    <button id="btn-load-presets" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+                        Load Presets
+                    </button>
+                </div>
+            </div>
+
+            <!-- Anomaly High Alch Scanner -->
+            <div id="anomaly-panel" class="hidden bg-slate-900 border border-amber-500/30 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/50">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">High Alch Anomaly Scanner</h3>
+                        <p class="text-[11px] text-slate-400">Scans non-watchlist items for live GE buy prices below High Alch minus Nature Rune.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <label class="flex items-center gap-1.5 text-slate-300 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                            <span class="text-slate-400">Min Profit:</span>
+                            <input id="anomaly-min-profit" type="number" step="50" value="300" class="w-20 bg-transparent text-emerald-400 font-mono font-semibold focus:outline-none text-right" />
+                            <span class="text-slate-500">gp</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                            <span class="text-slate-400">Min 1h Vol:</span>
+                            <input id="anomaly-min-vol" type="number" step="5" value="10" class="w-16 bg-transparent text-sky-300 font-mono font-semibold focus:outline-none text-right" />
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                            <span class="text-slate-400">Min Limit:</span>
+                            <input id="anomaly-min-limit" type="number" step="10" value="0" class="w-16 bg-transparent text-amber-300 font-mono font-semibold focus:outline-none text-right" />
+                        </label>
+                        <label class="flex items-center gap-1.5 text-slate-300 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 cursor-pointer">
+                            <input id="anomaly-exclude-presets" type="checkbox" class="accent-amber-500 rounded" checked />
+                            <span>Hide Presets</span>
+                        </label>
+                        <button id="btn-scan-anomalies" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">
+                            Scan Now
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800 sticky top-0 z-10">
+                            <tr>
+                                <th data-anomaly-sort="name" onclick="sortAnomalies('name')" class="py-2.5 px-4 cursor-pointer hover:text-white select-none transition">Item <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-anomaly-sort="buyPrice" onclick="sortAnomalies('buyPrice')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">GE Buy <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-anomaly-sort="alchVal" onclick="sortAnomalies('alchVal')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">High Alch <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-anomaly-sort="profit" onclick="sortAnomalies('profit')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Cast <span class="sort-ind text-amber-400 ml-0.5">▼</span></th>
+                                <th data-anomaly-sort="roi" onclick="sortAnomalies('roi')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-anomaly-sort="vol" onclick="sortAnomalies('vol')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-anomaly-sort="limit" onclick="sortAnomalies('limit')" class="py-2.5 px-4 text-right cursor-pointer hover:text-white select-none transition">4h Limit <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th class="py-2.5 px-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="anomaly-body" class="divide-y divide-slate-800/70">
+                            <tr><td colspan="8" class="py-6 text-center text-slate-500">Click "Scan Now" to find anomaly alch items.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="watchlist" data-sort-key="name" onclick="sortTable('watchlist', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Item &amp; Method <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="watchlist" data-sort-key="buyPrice" onclick="sortTable('watchlist', 'buyPrice')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">GE Buy <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="watchlist" data-sort-key="bestCost" onclick="sortTable('watchlist', 'bestCost')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Best Cost <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="watchlist" data-sort-key="alchVal" onclick="sortTable('watchlist', 'alchVal')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">High Alch <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="watchlist" data-sort-key="profit" onclick="sortTable('watchlist', 'profit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Cast <span class="sort-ind text-amber-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="watchlist" data-sort-key="roi" onclick="sortTable('watchlist', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="watchlist" data-sort-key="vol" onclick="sortTable('watchlist', 'vol')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                                <th class="py-3 px-4 text-center">✕</th>
+                            </tr>
+                        </thead>
+                        <tbody id="watchlist-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: POTION DECANTING ==================== -->
+        <section id="view-potions" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Potion Decanting Potential (3→4 dose)</h2>
+                        <p id="pot-sub" class="text-xs text-slate-400">4× (3-dose) decanted into 3× (4-dose), after 1% GE tax.</p>
+                    </div>
+                    <select id="pot-item-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                        <option value="all">Best Profitable Potion</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
+                    <input id="pot-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-emerald-500" />
+                    <span id="pot-time-label" class="text-xs font-mono font-semibold text-emerald-400 w-16 text-right">60 min</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Est. Profit</div>
+                        <div id="pot-profit" class="text-base font-bold font-mono text-emerald-400">+0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Capital Needed</div>
+                        <div id="pot-capital" class="text-base font-bold font-mono text-white">0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">ROI</div>
+                        <div id="pot-roi" class="text-base font-bold font-mono text-emerald-300">0.0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="potions" data-sort-key="name" onclick="sortTable('potions', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Potion <span class="sort-ind text-emerald-400 ml-0.5"></span></th>
+                                <th data-sort-table="potions" data-sort-key="buy3" onclick="sortTable('potions', 'buy3')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Buy (3-dose) <span class="sort-ind text-emerald-400 ml-0.5"></span></th>
+                                <th data-sort-table="potions" data-sort-key="sell4Raw" onclick="sortTable('potions', 'sell4Raw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Sell (4-dose) <span class="sort-ind text-emerald-400 ml-0.5"></span></th>
+                                <th data-sort-table="potions" data-sort-key="profitPer4" onclick="sortTable('potions', 'profitPer4')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Set <span class="sort-ind text-emerald-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="potions" data-sort-key="roi" onclick="sortTable('potions', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-emerald-400 ml-0.5"></span></th>
+                                <th data-sort-table="potions" data-sort-key="vol3" onclick="sortTable('potions', 'vol3')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol (3) <span class="sort-ind text-emerald-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="potions-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: CRAFTING & ENCHANTING ==================== -->
+        <section id="view-enchant" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Crafting &amp; Enchanting Potential</h2>
+                        <p id="ench-sub" class="text-xs text-slate-400">Compare crafting from gem + bar vs. buying unenchanted and enchanting.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="ench-item-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+                            <option value="all">Best Profitable Jewellery</option>
+                        </select>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input id="ench-bulk-toggle" type="checkbox" class="accent-sky-500 rounded" />
+                            <span>Bulk Mode</span>
+                        </label>
+                        <input id="ench-bulk-qty" type="number" min="1" value="500" class="hidden w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1 text-xs font-mono text-sky-300 text-right" />
+                    </div>
+                </div>
+                <div id="ench-slider-row" class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
+                    <input id="ench-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-sky-500" />
+                    <span id="ench-time-label" class="text-xs font-mono font-semibold text-sky-400 w-16 text-right">60 min</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Est. Profit</div>
+                        <div id="ench-profit" class="text-base font-bold font-mono text-emerald-400">+0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Capital Needed</div>
+                        <div id="ench-capital" class="text-base font-bold font-mono text-white">0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">ROI</div>
+                        <div id="ench-roi" class="text-base font-bold font-mono text-sky-300">0.0%</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div id="ench-xp-label" class="text-[11px] text-slate-400">Total Magic XP</div>
+                        <div id="ench-xp" class="text-base font-bold font-mono text-sky-400">0 XP</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="enchant" data-sort-key="name" onclick="sortTable('enchant', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Item &amp; Materials <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="matCost" onclick="sortTable('enchant', 'matCost')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Mat Cost <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="unenchBuy" onclick="sortTable('enchant', 'unenchBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Unench. Buy <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="craftProfit" onclick="sortTable('enchant', 'craftProfit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Craft Profit <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="runeCost" onclick="sortTable('enchant', 'runeCost')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Rune Cost <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="enchSellRaw" onclick="sortTable('enchant', 'enchSellRaw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Ench. Sell <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="enchProfit" onclick="sortTable('enchant', 'enchProfit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Ench. Profit <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="enchant" data-sort-key="totalProfit" onclick="sortTable('enchant', 'totalProfit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Total (C+E) <span class="sort-ind text-sky-400 ml-0.5">▼</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="enchant-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Gem Cutting Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Gem Cutting (Uncut → Cut)</h3>
+                    <p class="text-[11px] text-slate-500">Cutting uncut gems with a chisel • ~2,500 gems/hr (after 1% GE tax)</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="gems" data-sort-key="name" onclick="sortTable('gems', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Gem &amp; Crafting XP <span class="sort-ind text-pink-400 ml-0.5"></span></th>
+                                <th data-sort-table="gems" data-sort-key="uncutBuy" onclick="sortTable('gems', 'uncutBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Uncut Buy <span class="sort-ind text-pink-400 ml-0.5"></span></th>
+                                <th data-sort-table="gems" data-sort-key="cutSellRaw" onclick="sortTable('gems', 'cutSellRaw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Cut Sell <span class="sort-ind text-pink-400 ml-0.5"></span></th>
+                                <th data-sort-table="gems" data-sort-key="profit" onclick="sortTable('gems', 'profit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Gem <span class="sort-ind text-pink-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="gems" data-sort-key="roi" onclick="sortTable('gems', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-pink-400 ml-0.5"></span></th>
+                                <th data-sort-table="gems" data-sort-key="vol" onclick="sortTable('gems', 'vol')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-pink-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gems-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Crossbow Bolt Enchantments Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Crossbow Bolt Enchantments (e)</h3>
+                    <p class="text-[11px] text-slate-500">10 unenchanted bolts + runes per cast • ~2,000 casts/hr (20,000 bolts/hr)</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="bolts" data-sort-key="name" onclick="sortTable('bolts', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Bolt &amp; Runes <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="bolts" data-sort-key="unenchBuy" onclick="sortTable('bolts', 'unenchBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Unench. Buy (1) <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="bolts" data-sort-key="runeCost" onclick="sortTable('bolts', 'runeCost')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Rune Cost (10) <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="bolts" data-sort-key="enchSellRaw" onclick="sortTable('bolts', 'enchSellRaw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Ench. Sell (1) <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="bolts" data-sort-key="profitPer10" onclick="sortTable('bolts', 'profitPer10')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Cast (10) <span class="sort-ind text-sky-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="bolts" data-sort-key="roi" onclick="sortTable('bolts', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th data-sort-table="bolts" data-sort-key="vol" onclick="sortTable('bolts', 'vol')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-sky-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bolts-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: FLETCHING & BOWS ==================== -->
+        <section id="view-bows" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Fletching &amp; Bow Stringing Potential</h2>
+                        <p id="bow-sub" class="text-xs text-slate-400">Stringing unstrung bows (~2,400/hr), with automatic Alch &gt; Sell detection.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="bow-item-select" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-500">
+                            <option value="all">Best Profitable Bow</option>
+                        </select>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer">
+                            <input id="bow-bulk-toggle" type="checkbox" class="accent-purple-500 rounded" />
+                            <span>Bulk Mode</span>
+                        </label>
+                        <input id="bow-bulk-qty" type="number" min="1" value="1000" class="hidden w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1 text-xs font-mono text-purple-300 text-right" />
+                    </div>
+                </div>
+                <div id="bow-slider-row" class="flex items-center gap-3">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
+                    <input id="bow-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-purple-500" />
+                    <span id="bow-time-label" class="text-xs font-mono font-semibold text-purple-400 w-16 text-right">60 min</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Est. Profit</div>
+                        <div id="bow-profit" class="text-base font-bold font-mono text-emerald-400">+0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Capital Needed</div>
+                        <div id="bow-capital" class="text-base font-bold font-mono text-white">0 gp</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">ROI</div>
+                        <div id="bow-roi" class="text-base font-bold font-mono text-purple-300">0.0%</div>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                        <div class="text-[11px] text-slate-400">Total Fletching XP</div>
+                        <div id="bow-xp" class="text-base font-bold font-mono text-sky-400">0 XP</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="bows" data-sort-key="name" onclick="sortTable('bows', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Bow &amp; Materials <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th data-sort-table="bows" data-sort-key="logBuy" onclick="sortTable('bows', 'logBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Log Buy <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th data-sort-table="bows" data-sort-key="unstrungBuy" onclick="sortTable('bows', 'unstrungBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Unstrung Buy <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th data-sort-table="bows" data-sort-key="strungSellRaw" onclick="sortTable('bows', 'strungSellRaw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Strung Sell <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th data-sort-table="bows" data-sort-key="profit" onclick="sortTable('bows', 'profit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">String Profit <span class="sort-ind text-purple-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="bows" data-sort-key="roi" onclick="sortTable('bows', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th data-sort-table="bows" data-sort-key="vol" onclick="sortTable('bows', 'vol')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-purple-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bows-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Arrows & Darts Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Arrows &amp; Darts</h3>
+                    <p class="text-[11px] text-slate-500">Dart tip + Feather • Arrowtip + Headless arrow (after 1% GE tax)</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="ammo" data-sort-key="name" onclick="sortTable('ammo', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Ammo &amp; Materials <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th data-sort-table="ammo" data-sort-key="tipBuy" onclick="sortTable('ammo', 'tipBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Tip Buy <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th data-sort-table="ammo" data-sort-key="baseBuy" onclick="sortTable('ammo', 'baseBuy')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Base Buy <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th data-sort-table="ammo" data-sort-key="sellRaw" onclick="sortTable('ammo', 'sellRaw')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Sell <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th data-sort-table="ammo" data-sort-key="profit" onclick="sortTable('ammo', 'profit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Unit <span class="sort-ind text-indigo-400 ml-0.5">▼</span></th>
+                                <th data-sort-table="ammo" data-sort-key="roi" onclick="sortTable('ammo', 'roi')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">ROI <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th data-sort-table="ammo" data-sort-key="vol" onclick="sortTable('ammo', 'vol')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">1h Vol <span class="sort-ind text-indigo-400 ml-0.5"></span></th>
+                                <th class="py-3 px-4 text-center">4h Timer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ammo-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: 1-HOUR PLANNER ==================== -->
+        <section id="view-planner" class="hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <h2 class="text-sm font-bold text-white">1-Hour Profit Planner</h2>
+                <p class="text-xs text-slate-400 mt-0.5">All tracked methods ranked by estimated GP/hour at live GE prices. High Alch rows automatically compare <strong>(Buy)</strong> vs. <strong>(Smith)</strong> vs. <strong>(Craft)</strong> with per-item action times.</p>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-slate-950/70 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                            <tr>
+                                <th data-sort-table="planner" data-sort-key="name" onclick="sortTable('planner', 'name')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Method / Item <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="planner" data-sort-key="cat" onclick="sortTable('planner', 'cat')" class="py-3 px-4 cursor-pointer hover:text-white select-none transition">Category <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="planner" data-sort-key="profit" onclick="sortTable('planner', 'profit')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Profit / Action <span class="sort-ind text-amber-400 ml-0.5"></span></th>
+                                <th data-sort-table="planner" data-sort-key="gpHr" onclick="sortTable('planner', 'gpHr')" class="py-3 px-4 text-right cursor-pointer hover:text-white select-none transition">Est. GP / Hour <span class="sort-ind text-amber-400 ml-0.5">▼</span></th>
+                                <th class="py-3 px-4 text-center">Verdict</th>
+                            </tr>
+                        </thead>
+                        <tbody id="planner-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Backup Modal -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Watchlist Backup (Export / Import)</h3>
+                <button id="btn-close-backup" type="button" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Copy your JSON backup to save it, or paste a saved backup below and click Import.</p>
+            <textarea id="backup-textarea" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
+            <div class="flex items-center justify-end gap-2">
+                <button id="btn-copy-backup" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Copy JSON</button>
+                <button id="btn-import-backup" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Discord Webhook Modal -->
+    <div id="discord-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Discord Webhook Alerts</h3>
+                <button id="btn-close-discord" type="button" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Paste your Discord channel Webhook URL (Edit Channel → Integrations → Webhooks → Copy URL). It's saved locally in your browser.</p>
+            <div class="flex items-center gap-2">
+                <input id="discord-webhook-url" type="url" placeholder="https://discord.com/api/webhooks/..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500" />
+                <button id="btn-discord-clear" type="button" class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-semibold text-red-300 transition shrink-0">Clear</button>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label class="flex items-center gap-2 text-slate-200 cursor-pointer font-semibold">
+                    <input id="discord-auto-toggle" type="checkbox" class="accent-indigo-500 rounded" />
+                    <span>Auto-send while tab is open</span>
+                </label>
+                <div class="flex items-center gap-2">
+                    <select id="discord-auto-mode" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-indigo-500">
+                        <option value="both" selected>Both (Anomalies + Top)</option>
+                        <option value="anomalies">Top Anomalies</option>
+                        <option value="top">Top Money-Makers</option>
+                    </select>
+                    <select id="discord-auto-interval" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-indigo-500">
+                        <option value="5">Every 5 min</option>
+                        <option value="15" selected>Every 15 min</option>
+                        <option value="30">Every 30 min</option>
+                        <option value="60">Every 60 min</option>
+                    </select>
+                </div>
+                <div id="discord-auto-status" class="w-full text-[10px] text-slate-500">Auto-send is off.</div>
+            </div>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <button id="btn-discord-send-anomalies" type="button" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">Send Anomalies</button>
+                <button id="btn-discord-send-top" type="button" class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition">Send Top</button>
+                <button id="btn-discord-send-both" type="button" class="px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-xs font-bold text-white transition">Send Both</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONSTANTS & TRACKED DATA ====================
+        const NAT_ID = 561;
+        const COSMIC_ID = 564;
+        const LAW_ID = 563;
+        const SOUL_ID = 566;
+        const DEATH_ID = 560;
+        const BLOOD_ID = 565;
+        const WATER_ID = 555;
+        const AIR_ID = 556;
+        const FIRE_ID = 554;
+        const EARTH_ID = 557;
+        const BOW_STRING_ID = 1777;
+        const FEATHER_ID = 314;
+        const HEADLESS_ARROW_ID = 53;
+
+        const WIKI_PRESET_IDS = [
+            1127, 1079, 1093, 1201, 1319, 1333, 1347, 1373, 1432, 1305, 1149,
+            2499, 2501, 2503, 2497, 2495, 2493, 1113, 1073, 1123, 1391, 859, 861
+        ];
+
+        const ALCH_RECIPES = {
+            1127: { method: 'Smith', matId: 2363, qty: 5, matName: 'Runite bar' },
+            1079: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1093: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1201: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1319: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1333: { method: 'Smith', matId: 2363, qty: 2, matName: 'Runite bar' },
+            1347: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1373: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            1432: { method: 'Smith', matId: 2363, qty: 1, matName: 'Runite bar' },
+            1123: { method: 'Smith', matId: 2361, qty: 5, matName: 'Adamantite bar' },
+            1073: { method: 'Smith', matId: 2361, qty: 3, matName: 'Adamantite bar' },
+            1113: { method: 'Smith', matId: 2363, qty: 3, matName: 'Runite bar' },
+            2503: { method: 'Craft', matId: 2509, qty: 3, matName: 'Black dragon leather' },
+            2501: { method: 'Craft', matId: 2507, qty: 3, matName: 'Red dragon leather' },
+            2499: { method: 'Craft', matId: 2505, qty: 3, matName: 'Blue dragon leather' },
+            2497: { method: 'Craft', matId: 2509, qty: 2, matName: 'Black dragon leather' },
+            2495: { method: 'Craft', matId: 2507, qty: 2, matName: 'Red dragon leather' },
+            2493: { method: 'Craft', matId: 2505, qty: 2, matName: 'Blue dragon leather' }
+        };
+
+        const TRACKED_POTIONS = [
+            { name: 'Super combat potion', id3: 12697, id4: 12695, limit: 2000 },
+            { name: 'Bastion potion', id3: 22464, id4: 22461, limit: 2000 },
+            { name: 'Battlemage potion', id3: 22452, id4: 22449, limit: 2000 },
+            { name: 'Anti-venom+', id3: 12915, id4: 12913, limit: 2000 },
+            { name: 'Prayer potion', id3: 139, id4: 2434, limit: 2000 },
+            { name: 'Super restore', id3: 3026, id4: 3024, limit: 2000 },
+            { name: 'Saradomin brew', id3: 6687, id4: 6685, limit: 2000 },
+            { name: 'Stamina potion', id3: 12627, id4: 12625, limit: 2000 },
+            { name: 'Ranging potion', id3: 169, id4: 2444, limit: 2000 },
+            { name: 'Extended antifire', id3: 11953, id4: 11951, limit: 2000 }
+        ];
+
+        const TRACKED_ENCHANTMENTS = [
+            { name: 'Opal bracelet', gemId: 1609, barId: 2355, unenchId: 21117, enchId: 21126, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: WATER_ID, qty: 1, name: 'Water' }], xp: 17.5, craftXp: 45 },
+            { name: 'Sapphire ring', gemId: 1607, barId: 2357, unenchId: 1637, enchId: 2550, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: WATER_ID, qty: 1, name: 'Water' }], xp: 17.5, craftXp: 40 },
+            { name: 'Emerald ring', gemId: 1605, barId: 2357, unenchId: 1639, enchId: 2552, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: AIR_ID, qty: 3, name: 'Air' }], xp: 37, craftXp: 55 },
+            { name: 'Emerald necklace', gemId: 1605, barId: 2357, unenchId: 1658, enchId: 5521, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: AIR_ID, qty: 3, name: 'Air' }], xp: 37, craftXp: 60 },
+            { name: 'Ruby necklace', gemId: 1603, barId: 2357, unenchId: 1660, enchId: 11194, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: FIRE_ID, qty: 5, name: 'Fire' }], xp: 59, craftXp: 75 },
+            { name: 'Diamond bracelet', gemId: 1601, barId: 2357, unenchId: 11092, enchId: 11095, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: EARTH_ID, qty: 10, name: 'Earth' }], xp: 67, craftXp: 95 },
+            { name: 'Diamond necklace', gemId: 1601, barId: 2357, unenchId: 1662, enchId: 11090, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: EARTH_ID, qty: 10, name: 'Earth' }], xp: 67, craftXp: 90 },
+            { name: 'Dragonstone ring', gemId: 1615, barId: 2357, unenchId: 1645, enchId: 2572, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: WATER_ID, qty: 15, name: 'Water' }, { id: EARTH_ID, qty: 15, name: 'Earth' }], xp: 78, craftXp: 100 }
+        ];
+
+        const TRACKED_BOWS = [
+            { name: 'Yew longbow', logId: 1515, unstrungId: 66, strungId: 855, xp: 75, limit: 18000 },
+            { name: 'Magic longbow', logId: 1513, unstrungId: 70, strungId: 859, xp: 91.5, limit: 18000 },
+            { name: 'Magic shortbow', logId: 1513, unstrungId: 72, strungId: 861, xp: 83.3, limit: 18000 },
+            { name: 'Maple longbow', logId: 1517, unstrungId: 62, strungId: 851, xp: 58.3, limit: 18000 }
+        ];
+
+        const TRACKED_AMMO = [
+            { name: 'Steel dart', tipId: 821, baseId: FEATHER_ID, prodId: 808, rate: 15000, limit: 7000 },
+            { name: 'Mithril dart', tipId: 822, baseId: FEATHER_ID, prodId: 809, rate: 15000, limit: 7000 },
+            { name: 'Adamant dart', tipId: 823, baseId: FEATHER_ID, prodId: 810, rate: 15000, limit: 7000 },
+            { name: 'Rune dart', tipId: 824, baseId: FEATHER_ID, prodId: 811, rate: 15000, limit: 7000 },
+            { name: 'Amethyst dart', tipId: 25853, baseId: FEATHER_ID, prodId: 25849, rate: 15000, limit: 7000 },
+            { name: 'Adamant arrow', tipId: 43, baseId: HEADLESS_ARROW_ID, prodId: 890, rate: 12000, limit: 7000 },
+            { name: 'Rune arrow', tipId: 44, baseId: HEADLESS_ARROW_ID, prodId: 892, rate: 12000, limit: 7000 },
+            { name: 'Amethyst arrow', tipId: 21350, baseId: HEADLESS_ARROW_ID, prodId: 21326, rate: 12000, limit: 7000 },
+            { name: 'Dragon arrow', tipId: 11237, baseId: HEADLESS_ARROW_ID, prodId: 11212, rate: 12000, limit: 7000 }
+        ];
+
+        const TRACKED_BOLTS = [
+            { name: 'Sapphire bolts (e)', unenchId: 9337, enchId: 9240, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }], xp: 17 },
+            { name: 'Emerald bolts (e)', unenchId: 9338, enchId: 9241, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }], xp: 37 },
+            { name: 'Ruby bolts (e)', unenchId: 9339, enchId: 9242, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: BLOOD_ID, qty: 1, name: 'Blood' }], xp: 59 },
+            { name: 'Diamond bolts (e)', unenchId: 9340, enchId: 9243, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: LAW_ID, qty: 2, name: 'Law' }], xp: 67 },
+            { name: 'Dragonstone bolts (e)', unenchId: 9341, enchId: 9244, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: SOUL_ID, qty: 1, name: 'Soul' }], xp: 78 },
+            { name: 'Onyx bolts (e)', unenchId: 9342, enchId: 9245, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: DEATH_ID, qty: 1, name: 'Death' }], xp: 97 },
+            { name: 'Opal dragon bolts (e)', unenchId: 21955, enchId: 21932, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }], xp: 9 },
+            { name: 'Ruby dragon bolts (e)', unenchId: 21963, enchId: 21944, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: BLOOD_ID, qty: 1, name: 'Blood' }], xp: 59 },
+            { name: 'Diamond dragon bolts (e)', unenchId: 21965, enchId: 21946, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: LAW_ID, qty: 2, name: 'Law' }], xp: 67 },
+            { name: 'Dragonstone dragon bolts (e)', unenchId: 21967, enchId: 21948, runes: [{ id: COSMIC_ID, qty: 1, name: 'Cosmic' }, { id: SOUL_ID, qty: 1, name: 'Soul' }], xp: 78 }
+        ];
+
+        const TRACKED_GEMS = [
+            { name: 'Opal', uncutId: 1625, cutId: 1609, xp: 15, limit: 13000 },
+            { name: 'Jade', uncutId: 1627, cutId: 1611, xp: 20, limit: 13000 },
+            { name: 'Red topaz', uncutId: 1629, cutId: 1613, xp: 25, limit: 13000 },
+            { name: 'Sapphire', uncutId: 1623, cutId: 1607, xp: 50, limit: 13000 },
+            { name: 'Emerald', uncutId: 1621, cutId: 1605, xp: 67.5, limit: 13000 },
+            { name: 'Ruby', uncutId: 1619, cutId: 1603, xp: 85, limit: 13000 },
+            { name: 'Diamond', uncutId: 1617, cutId: 1601, xp: 107.5, limit: 13000 },
+            { name: 'Dragonstone', uncutId: 1631, cutId: 1615, xp: 137.5, limit: 13000 }
+        ];
+
+        // ==================== STATE & STORAGE ====================
+        const state = {
+            mapping: [],
+            mappingById: {},
+            prices: {},
+            prevPrices: {},
+            volumes: {},
+            trackedIds: [...WIKI_PRESET_IDS],
+            customNatPrice: null,
+            timers: {},
+            refreshSeconds: 60,
+            isLoading: false,
+            anomalySort: { key: 'profit', dir: 'desc' },
+            tableSort: {
+                watchlist: { key: 'profit', dir: 'desc' },
+                potions: { key: 'profitPer4', dir: 'desc' },
+                enchant: { key: 'totalProfit', dir: 'desc' },
+                gems: { key: 'profit', dir: 'desc' },
+                bolts: { key: 'profitPer10', dir: 'desc' },
+                bows: { key: 'profit', dir: 'desc' },
+                ammo: { key: 'profit', dir: 'desc' },
+                planner: { key: 'gpHr', dir: 'desc' }
+            }
+        };
+
+        // ==================== STORAGE & HELPERS ====================
+        function loadStorage() {
+            try {
+                const savedIds = localStorage.getItem('osrs_tracked_ids');
+                if (savedIds) {
+                    const parsed = JSON.parse(savedIds);
+                    if (Array.isArray(parsed) && parsed.length > 0) state.trackedIds = parsed;
+                }
+                const savedTimers = localStorage.getItem('osrs_timers');
+                if (savedTimers) {
+                    const parsed = JSON.parse(savedTimers);
+                    if (parsed && typeof parsed === 'object') state.timers = parsed;
+                }
+                const savedNat = localStorage.getItem('osrs_nat_override');
+                if (savedNat && Number(savedNat) > 0) {
+                    state.customNatPrice = Number(savedNat);
+                    const el = document.getElementById('nat-override');
+                    if (el) el.value = state.customNatPrice;
+                }
+                const savedWebhook = localStorage.getItem('osrs_discord_webhook');
+                if (savedWebhook) {
+                    const whEl = document.getElementById('discord-webhook-url');
+                    if (whEl) whEl.value = savedWebhook;
+                }
+            } catch (e) {
+                console.warn('Could not load localStorage:', e);
+            }
+        }
+
+        function saveStorage() {
+            try {
+                localStorage.setItem('osrs_tracked_ids', JSON.stringify(state.trackedIds));
+                localStorage.setItem('osrs_timers', JSON.stringify(state.timers));
+            } catch (e) {
+                console.warn('Could not save localStorage:', e);
+            }
+        }
+
+        function showBanner(msg, isError = true) {
+            const banner = document.getElementById('status-banner');
+            const inner = document.getElementById('status-banner-inner');
+            const text = document.getElementById('status-banner-text');
+            if (!banner || !inner || !text) return;
+            text.textContent = msg;
+            inner.className = isError
+                ? 'rounded-xl px-4 py-2.5 text-xs font-medium bg-red-500/15 border border-red-500/30 text-red-300 flex items-center justify-between'
+                : 'rounded-xl px-4 py-2.5 text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-between';
+            banner.classList.remove('hidden');
+        }
+
+        function formatGp(n) {
+            if (n === null || n === undefined || isNaN(n)) return '0';
+            return Math.round(n).toLocaleString('en-US');
+        }
+
+        function formatDuration(totalSeconds) {
+            const s = Math.max(0, Math.round(totalSeconds));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            if (h > 0) return `${h}h ${m}m`;
+            if (m > 0) return `${m}m`;
+            return `${s}s`;
+        }
+
+        function getBuyPrice(id) {
+            const p = state.prices[id];
+            if (!p) return 0;
+            return p.high || p.low || 0;
+        }
+
+        function getSellPrice(id) {
+            const p = state.prices[id];
+            if (!p) return 0;
+            return p.low || p.high || 0;
+        }
+
+        function getVolume(id) {
+            const v = state.volumes[id];
+            if (!v) return 0;
+            return (v.highPriceVolume || 0) + (v.lowPriceVolume || 0);
+        }
+
+        function getTax(price) {
+            if (!price || price < 100) return 0;
+            return Math.min(5000000, Math.floor(price * 0.01));
+        }
+
+        function getNatPrice() {
+            if (state.customNatPrice && state.customNatPrice > 0) return state.customNatPrice;
+            return getBuyPrice(NAT_ID) || 120;
+        }
+
+        function getCosmicPrice() {
+            return getBuyPrice(COSMIC_ID) || 120;
+        }
+
+        function getIconUrl(name) {
+            if (!name) return '';
+            let clean = name.trim().replace(/ /g, '_');
+            clean = clean.replace(/_\((\d)\)$/, '($1)');
+            return `https://oldschool.runescape.wiki/images/${encodeURIComponent(clean)}.png`;
+        }
+
+        function renderItemIcon(name) {
+            const url = getIconUrl(name);
+            const fallback5 = url.replace(/\.png$/, '_5.png');
+            return `<img src="${url}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${fallback5}';}else{this.style.display='none';}" alt="" class="w-5 h-5 object-contain shrink-0" loading="lazy" />`;
+        }
+
+        function renderTrendArrow(id, type = 'buy') {
+            const prev = state.prevPrices[id];
+            const curr = state.prices[id];
+            if (!prev || !curr) return '';
+            const prevVal = type === 'buy' ? (prev.high || prev.low || 0) : (prev.low || prev.high || 0);
+            const currVal = type === 'buy' ? (curr.high || curr.low || 0) : (curr.low || curr.high || 0);
+            if (prevVal <= 0 || currVal <= 0 || prevVal === currVal) return '';
+            return currVal > prevVal
+                ? `<span class="text-emerald-400 text-[9px] ml-1" title="Up from ${formatGp(prevVal)}">▲</span>`
+                : `<span class="text-red-400 text-[9px] ml-1" title="Down from ${formatGp(prevVal)}">▼</span>`;
+        }
+
+        function renderTimerButton(id) {
+            const end = state.timers[id];
+            if (end && end > Date.now()) {
+                const rem = end - Date.now();
+                const h = Math.floor(rem / 3600000);
+                const m = Math.floor((rem % 3600000) / 60000);
+                return `<button type="button" onclick="clearTimer(${id})" class="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-mono hover:bg-red-500/20 hover:text-red-300 transition" title="Click to clear">${h}h ${m}m</button>`;
+            }
+            return `<button type="button" onclick="startTimer(${id})" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-semibold transition">Start 4h</button>`;
+        }
+
+        function startTimer(id) {
+            state.timers[id] = Date.now() + 4 * 60 * 60 * 1000;
+            saveStorage();
+            renderAll();
+        }
+
+        function clearTimer(id) {
+            delete state.timers[id];
+            saveStorage();
+            renderAll();
+        }
+
+        function getBestAlchMethod(id) {
+            const buyPrice = getBuyPrice(id);
+            const recipe = ALCH_RECIPES[id];
+            let matCost = 0;
+            if (recipe) {
+                const p = getBuyPrice(recipe.matId);
+                if (p > 0) matCost = p * recipe.qty;
+            }
+            if (matCost > 0 && (buyPrice <= 0 || matCost < buyPrice)) {
+                return { method: recipe.method, cost: matCost, matCost };
+            }
+            return { method: 'Buy', cost: buyPrice, matCost };
+        }
+
+        async function fetchMapping() {
+            try {
+                const res = await fetch('https://prices.runescape.wiki/api/v1/osrs/mapping');
+                if (!res.ok) throw new Error('Mapping HTTP ' + res.status);
+                const data = await res.json();
+                state.mapping = Array.isArray(data) ? data : [];
+                state.mappingById = {};
+                state.mapping.forEach(m => { state.mappingById[m.id] = m; });
+                populateSelects();
+            } catch (e) {
+                console.error(e);
+                showBanner('Failed to load OSRS item mapping from Wiki API.');
+            }
+        }
+
+        async function fetchPrices() {
+            if (state.isLoading) return;
+            state.isLoading = true;
+            const label = document.getElementById('refresh-label');
+            if (label) label.textContent = 'Syncing...';
+            try {
+                const [latestRes, volRes] = await Promise.all([
+                    fetch('https://prices.runescape.wiki/api/v1/osrs/latest'),
+                    fetch('https://prices.runescape.wiki/api/v1/osrs/1h')
+                ]);
+                if (!latestRes.ok || !volRes.ok) throw new Error('GE API HTTP error');
+                const latestJson = await latestRes.json();
+                const volJson = await volRes.json();
+                if (Object.keys(state.prices).length > 0) {
+                    state.prevPrices = state.prices;
+                }
+                state.prices = latestJson.data || {};
+                state.volumes = volJson.data || {};
+                state.refreshSeconds = 60;
+                const updated = document.getElementById('last-updated');
+                if (updated) updated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+                renderAll();
+            } catch (e) {
+                console.error(e);
+                showBanner('Failed to refresh live GE prices from OSRS Wiki API.');
+            } finally {
+                state.isLoading = false;
+                if (label) label.textContent = 'Refresh';
+            }
+        }
+
+        function populateSelects() {
+            const alchSel = document.getElementById('alch-pot-item');
+            if (alchSel) {
+                const curr = alchSel.value;
+                alchSel.innerHTML = `<option value="all">Best Profitable Item</option>` +
+                    state.trackedIds.map(id => {
+                        const m = state.mappingById[id];
+                        return m ? `<option value="${id}">${m.name}</option>` : '';
+                    }).join('');
+                alchSel.value = curr || 'all';
+            }
+
+            const potSel = document.getElementById('pot-item-select');
+            if (potSel) {
+                const curr = potSel.value;
+                potSel.innerHTML = `<option value="all">Best Profitable Potion</option>` +
+                    TRACKED_POTIONS.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+                potSel.value = curr || 'all';
+            }
+
+            const enchSel = document.getElementById('ench-item-select');
+            if (enchSel) {
+                const curr = enchSel.value;
+                enchSel.innerHTML = `<option value="all">Best Profitable Jewellery</option>` +
+                    `<optgroup label="Jewellery Enchanting">` +
+                    TRACKED_ENCHANTMENTS.map((e, i) => `<option value="jewel:${i}">${e.name}</option>`).join('') +
+                    `</optgroup>` +
+                    `<optgroup label="Gem Cutting (Uncut → Cut)">` +
+                    TRACKED_GEMS.map((g, i) => `<option value="gem:${i}">${g.name} (Cut)</option>`).join('') +
+                    `</optgroup>` +
+                    `<optgroup label="Bolt Enchantments (10 per cast)">` +
+                    TRACKED_BOLTS.map((b, i) => `<option value="bolt:${i}">${b.name}</option>`).join('') +
+                    `</optgroup>`;
+                enchSel.value = curr || 'all';
+            }
+
+            const bowSel = document.getElementById('bow-item-select');
+            if (bowSel) {
+                const curr = bowSel.value;
+                bowSel.innerHTML = `<option value="all">Best Profitable Bow</option>` +
+                    TRACKED_BOWS.map((b, i) => `<option value="${i}">${b.name}</option>`).join('');
+                bowSel.value = curr || 'all';
+            }
+        }
+
+        function renderAll() {
+            const natLive = document.getElementById('nat-live-label');
+            if (natLive) natLive.textContent = formatGp(getNatPrice());
+            const cosmicLive = document.getElementById('cosmic-live-label');
+            if (cosmicLive) cosmicLive.textContent = formatGp(getCosmicPrice());
+
+            renderWatchlist();
+            renderPotions();
+            renderEnchantments();
+            renderGems();
+            renderBolts();
+            renderBows();
+            renderAmmo();
+            renderPlanner();
+            const anomalyPanel = document.getElementById('anomaly-panel');
+            if (anomalyPanel && !anomalyPanel.classList.contains('hidden')) {
+                renderAnomalies();
+            }
+        }
+
+        function sortTable(table, key) {
+            const s = state.tableSort[table];
+            if (!s) return;
+            if (s.key === key) {
+                s.dir = s.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                s.key = key;
+                s.dir = (key === 'name' || key === 'cat') ? 'asc' : 'desc';
+            }
+            const renderers = {
+                watchlist: renderWatchlist,
+                potions: renderPotions,
+                enchant: renderEnchantments,
+                gems: renderGems,
+                bolts: renderBolts,
+                bows: renderBows,
+                ammo: renderAmmo,
+                planner: renderPlanner
+            };
+            if (renderers[table]) renderers[table]();
+        }
+
+        function applyTableSort(table, rows) {
+            const s = state.tableSort[table];
+            if (!s) return rows;
+            document.querySelectorAll(`th[data-sort-table="${table}"]`).forEach(th => {
+                const ind = th.querySelector('.sort-ind');
+                if (!ind) return;
+                ind.textContent = th.dataset.sortKey === s.key ? (s.dir === 'desc' ? '▲' : '▼') : '';
+            });
+            const mult = s.dir === 'asc' ? 1 : -1;
+            return rows.sort((a, b) => {
+                if (s.key === 'name' || s.key === 'cat') {
+                    return String(a[s.key] || '').localeCompare(String(b[s.key] || '')) * mult;
+                }
+                return ((a[s.key] || 0) - (b[s.key] || 0)) * mult;
+            });
+        }
+
+        function sortAnomalies(key) {
+            if (state.anomalySort.key === key) {
+                state.anomalySort.dir = state.anomalySort.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                state.anomalySort.key = key;
+                state.anomalySort.dir = key === 'name' ? 'asc' : 'desc';
+            }
+            renderAnomalies();
+        }
+
+        function renderAnomalies() {
+            const tbody = document.getElementById('anomaly-body');
+            if (!tbody) return;
+
+            document.querySelectorAll('th[data-anomaly-sort]').forEach(th => {
+                const ind = th.querySelector('.sort-ind');
+                if (!ind) return;
+                if (th.dataset.anomalySort === state.anomalySort.key) {
+                    ind.textContent = state.anomalySort.dir === 'desc' ? '▲' : '▼';
+                } else {
+                    ind.textContent = '';
+                }
+            });
+
+            const natCost = getNatPrice();
+            const minProfit = Number(document.getElementById('anomaly-min-profit')?.value) || 0;
+            const minVol = Number(document.getElementById('anomaly-min-vol')?.value) || 0;
+            const minLimit = Number(document.getElementById('anomaly-min-limit')?.value) || 0;
+            const hidePresets = document.getElementById('anomaly-exclude-presets')?.checked ?? true;
+            const trackedSet = new Set(state.trackedIds);
+            const presetSet = new Set(WIKI_PRESET_IDS);
+
+            const candidates = [];
+            for (let i = 0; i < state.mapping.length; i++) {
+                const m = state.mapping[i];
+                if (!m || !m.highalch || m.highalch <= 0) continue;
+                if (trackedSet.has(m.id)) continue;
+                if (hidePresets && presetSet.has(m.id)) continue;
+
+                const buyPrice = getBuyPrice(m.id);
+                if (buyPrice <= 0) continue;
+
+                const vol = getVolume(m.id);
+                if (vol < minVol) continue;
+
+                const limit = m.limit || 0;
+                if (limit < minLimit) continue;
+
+                const profit = m.highalch - buyPrice - natCost;
+                if (profit < minProfit) continue;
+
+                const totalCost = buyPrice + natCost;
+                const roi = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+                candidates.push({
+                    id: m.id,
+                    name: m.name,
+                    buyPrice,
+                    alchVal: m.highalch,
+                    profit,
+                    roi,
+                    vol,
+                    limit
+                });
+            }
+
+            const { key, dir } = state.anomalySort;
+            const mult = dir === 'asc' ? 1 : -1;
+            candidates.sort((a, b) => {
+                if (key === 'name') return a.name.localeCompare(b.name) * mult;
+                return (a[key] - b[key]) * mult;
+            });
+            const top = candidates.slice(0, 50);
+
+            if (top.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">No anomaly items matched your threshold (${formatGp(minProfit)} gp profit, ${formatGp(minVol)} 1h vol, ${formatGp(minLimit)} limit).</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = top.map(item => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-2.5 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">
+                            ${renderItemIcon(item.name)}
+                            <span>${item.name}</span>
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-4 text-right font-mono text-slate-200">${formatGp(item.buyPrice)}${renderTrendArrow(item.id, 'buy')}</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-amber-300">${formatGp(item.alchVal)}</td>
+                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-emerald-400">+${formatGp(item.profit)}</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-emerald-300">${item.roi.toFixed(1)}%</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-slate-400">${formatGp(item.vol)}</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-slate-400">${item.limit > 0 ? formatGp(item.limit) : '---'}</td>
+                    <td class="py-2.5 px-4 text-center">
+                        <button type="button" onclick="addItem(${item.id})" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold transition">
+                            + Add
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderWatchlist() {
+            const tbody = document.getElementById('watchlist-body');
+            const natCost = getNatPrice();
+            const profitableOnly = document.getElementById('alch-profitable-only').checked;
+
+            let rows = state.trackedIds.map(id => {
+                const meta = state.mappingById[id];
+                if (!meta) return null;
+                const buyPrice = getBuyPrice(id);
+                const best = getBestAlchMethod(id);
+                const alchVal = meta.highalch || 0;
+                const profit = best.cost > 0 ? alchVal - best.cost - natCost : 0;
+                const roi = best.cost > 0 ? (profit / (best.cost + natCost)) * 100 : 0;
+                return {
+                    id, name: meta.name, limit: meta.limit || 70, buyPrice, bestCost: best.cost,
+                    method: best.method, alchVal, profit, roi, vol: getVolume(id)
+                };
+            }).filter(Boolean);
+
+            const allRows = [...rows].sort((a, b) => b.profit - a.profit);
+            if (profitableOnly) {
+                rows = rows.filter(r => r.profit > 0);
+            }
+            applyTableSort('watchlist', rows);
+
+            tbody.innerHTML = rows.map(item => {
+                const recipe = ALCH_RECIPES[item.id];
+                const matHint = recipe ? ` • Mat: ${recipe.qty}× ${recipe.matName}` : '';
+                const methodBadge = item.method === 'Smith'
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : item.method === 'Craft'
+                        ? 'bg-cyan-500/20 text-cyan-300'
+                        : 'bg-slate-800 text-slate-300';
+                const cls = item.profit >= 0 ? 'text-emerald-400' : 'text-red-400';
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-4 font-medium text-white">
+                            <div class="flex items-center gap-2.5">
+                                ${renderItemIcon(item.name)}
+                                <div>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span>${item.name}</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${methodBadge}">(${item.method})</span>
+                                    </div>
+                                    <div class="text-[10px] text-slate-500">Limit: ${formatGp(item.limit)} / 4h • ~${formatDuration(item.limit * 3)}${matHint}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-200">${item.buyPrice > 0 ? formatGp(item.buyPrice) : '---'}${renderTrendArrow(item.id, 'buy')}</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-300">${item.bestCost > 0 ? formatGp(item.bestCost) : '---'}</td>
+                        <td class="py-3 px-4 text-right font-mono text-amber-300">${formatGp(item.alchVal)}</td>
+                        <td class="py-3 px-4 text-right font-mono font-semibold ${cls}">${(item.profit >= 0 ? '+' : '') + formatGp(item.profit)}</td>
+                        <td class="py-3 px-4 text-right font-mono ${cls}">${item.roi.toFixed(1)}%</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(item.vol)}</td>
+                        <td class="py-3 px-4 text-center">${renderTimerButton(item.id)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" onclick="removeItem(${item.id})" class="text-slate-500 hover:text-red-400 font-bold">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="9" class="py-6 text-center text-slate-500 text-xs">No items match the current filter.</td></tr>`;
+
+            // Update High Alch Potential Profit Card
+            const selVal = document.getElementById('alch-pot-item').value;
+            const bulk = document.getElementById('alch-bulk-toggle').checked;
+            const cont = document.getElementById('alch-cont-toggle').checked;
+            const mins = Number(document.getElementById('alch-time-slider').value);
+            document.getElementById('alch-time-label').textContent = `${mins} min`;
+            document.getElementById('alch-slider-row').classList.toggle('hidden', bulk);
+            document.getElementById('alch-bulk-qty').classList.toggle('hidden', !bulk);
+
+            const target = selVal === 'all' ? allRows[0] : allRows.find(r => String(r.id) === String(selVal)) || allRows[0];
+            if (target && target.bestCost > 0) {
+                const maxCastsByTime = Math.floor((mins / 60) * 1200);
+                const qty = bulk
+                    ? Math.max(1, Number(document.getElementById('alch-bulk-qty').value) || 1)
+                    : (cont ? Math.min(target.limit, maxCastsByTime) : maxCastsByTime);
+                const profit = target.profit * qty;
+                const cap = (target.bestCost + natCost) * qty;
+                document.getElementById('alch-pot-sub').textContent = `${target.name} (${target.method}) • ${formatGp(qty)} casts • ~${formatDuration(qty * 3)}`;
+                document.getElementById('alch-pot-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                document.getElementById('alch-pot-capital').textContent = `${formatGp(cap)} gp`;
+                document.getElementById('alch-pot-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+                document.getElementById('alch-pot-xp').textContent = `${formatGp(qty * 65)} XP`;
+            }
+        }
+
+        function renderPotions() {
+            const tbody = document.getElementById('potions-body');
+            const rows = TRACKED_POTIONS.map(p => {
+                const buy3 = getBuyPrice(p.id3);
+                const sell4Raw = getSellPrice(p.id4);
+                const net4 = sell4Raw > 0 ? sell4Raw - getTax(sell4Raw) : 0;
+                const cost = buy3 * 4;
+                const profitPer4 = (buy3 > 0 && net4 > 0) ? net4 * 3 - cost : 0;
+                const roi = cost > 0 ? (profitPer4 / cost) * 100 : 0;
+                return { ...p, buy3, sell4Raw, profitPer4, roi, vol3: getVolume(p.id3) };
+            });
+            applyTableSort('potions', rows);
+
+            tbody.innerHTML = rows.map(r => {
+                const cls = r.profitPer4 >= 0 ? 'text-emerald-400' : 'text-red-400';
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-3 px-4 font-medium text-white">
+                            <div class="flex items-center gap-2.5">
+                                ${renderItemIcon(`${r.name} (4)`)}
+                                <div>
+                                    <div>${r.name} <span class="text-[10px] text-slate-500">(Limit ${formatGp(r.limit)})</span></div>
+                                    <div class="text-[10px] text-slate-500">4× (3-dose) → 3× (4-dose)</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-200">${r.buy3 > 0 ? formatGp(r.buy3) : '---'}${renderTrendArrow(r.id3, 'buy')}</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-200">${r.sell4Raw > 0 ? formatGp(r.sell4Raw) : '---'}${renderTrendArrow(r.id4, 'sell')}</td>
+                        <td class="py-3 px-4 text-right font-mono font-semibold ${cls}">${(r.profitPer4 >= 0 ? '+' : '') + formatGp(r.profitPer4)}</td>
+                        <td class="py-3 px-4 text-right font-mono ${cls}">${r.roi.toFixed(1)}%</td>
+                        <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(r.vol3)}</td>
+                        <td class="py-3 px-4 text-center">${renderTimerButton(r.id3)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const selIdx = document.getElementById('pot-item-select').value;
+            const target = selIdx === 'all' ? rows[0] : rows.find(r => r.name === TRACKED_POTIONS[Number(selIdx)]?.name) || rows[0];
+            const mins = Number(document.getElementById('pot-time-slider').value);
+            document.getElementById('pot-time-label').textContent = `${mins} min`;
+            if (target && target.buy3 > 0) {
+                const sets = Math.min(Math.floor(target.limit / 4), Math.floor((mins / 60) * 1000));
+                const profit = target.profitPer4 * sets;
+                const cap = target.buy3 * 4 * sets;
+                document.getElementById('pot-sub').textContent = `${target.name} • ${formatGp(sets)} sets (${formatGp(sets * 4)} 3-dose potions)`;
+                document.getElementById('pot-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                document.getElementById('pot-capital').textContent = `${formatGp(cap)} gp`;
+                document.getElementById('pot-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+            }
+        }
+
+        function renderEnchantments() {
+            const tbody = document.getElementById('enchant-body');
+
+            const rows = TRACKED_ENCHANTMENTS.map(e => {
+                const matCost = (getBuyPrice(e.gemId) || 0) + (getBuyPrice(e.barId) || 0);
+                const unenchBuy = getBuyPrice(e.unenchId);
+                const enchSellRaw = getSellPrice(e.enchId);
+                const netEnch = enchSellRaw > 0 ? enchSellRaw - getTax(enchSellRaw) : 0;
+                const runeCost = e.runes.reduce((sum, r) => sum + (getBuyPrice(r.id) || 0) * r.qty, 0);
+                const runeLabel = e.runes.map(r => `${r.qty}× ${r.name}`).join(' + ');
+                const craftProfit = (matCost > 0 && unenchBuy > 0) ? unenchBuy - matCost : 0;
+                const enchProfit = (unenchBuy > 0 && netEnch > 0) ? netEnch - unenchBuy - runeCost : 0;
+                const totalProfit = (matCost > 0 && netEnch > 0) ? netEnch - matCost - runeCost : 0;
+                return { ...e, matCost, unenchBuy, enchSellRaw, netEnch, runeCost, runeLabel, craftProfit, enchProfit, totalProfit };
+            });
+            applyTableSort('enchant', rows);
+
+            if (tbody) {
+                tbody.innerHTML = rows.map(r => {
+                    const craftCls = r.craftProfit >= 0 ? 'text-emerald-400' : 'text-red-400';
+                    const enchCls = r.enchProfit >= 0 ? 'text-emerald-400' : 'text-red-400';
+                    const totalCls = r.totalProfit >= 0 ? 'text-emerald-400' : 'text-red-400';
+                    const alchVal = state.mappingById[r.enchId]?.highalch || 0;
+                    const alchBeatsSell = alchVal > 0 && (alchVal - getNatPrice()) > r.netEnch;
+                    return `
+                        <tr class="hover:bg-slate-800/40 transition">
+                            <td class="py-3 px-4 font-medium text-white">
+                                <div class="flex items-center gap-2.5">
+                                    ${renderItemIcon(r.name)}
+                                    <div>
+                                        <div>${r.name} ${alchBeatsSell ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold">Alch &gt; Sell</span>' : ''}</div>
+                                        <div class="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                            ${renderItemIcon(state.mappingById[r.gemId]?.name || '')}
+                                            <span>${state.mappingById[r.gemId]?.name || 'Gem'} + ${state.mappingById[r.barId]?.name || 'Bar'} + ${r.runeLabel}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono text-slate-200">${r.matCost > 0 ? formatGp(r.matCost) : '---'}</td>
+                            <td class="py-3 px-4 text-right font-mono text-slate-200">${r.unenchBuy > 0 ? formatGp(r.unenchBuy) : '---'}${renderTrendArrow(r.unenchId, 'buy')}</td>
+                            <td class="py-3 px-4 text-right font-mono font-semibold ${craftCls}">${(r.craftProfit >= 0 ? '+' : '') + formatGp(r.craftProfit)}</td>
+                            <td class="py-3 px-4 text-right font-mono text-sky-300">${formatGp(r.runeCost)}</td>
+                            <td class="py-3 px-4 text-right font-mono text-slate-200">
+                                <div>${r.enchSellRaw > 0 ? formatGp(r.enchSellRaw) : '---'}${renderTrendArrow(r.enchId, 'sell')}</div>
+                                <div class="text-[10px] text-slate-500">Net: ${r.netEnch > 0 ? formatGp(r.netEnch) : '---'}</div>
+                            </td>
+                            <td class="py-3 px-4 text-right font-mono font-semibold ${enchCls}">${(r.enchProfit >= 0 ? '+' : '') + formatGp(r.enchProfit)}</td>
+                            <td class="py-3 px-4 text-right font-mono font-bold ${totalCls}">${(r.totalProfit >= 0 ? '+' : '') + formatGp(r.totalProfit)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const selVal = document.getElementById('ench-item-select').value;
+            const bulk = document.getElementById('ench-bulk-toggle').checked;
+            const mins = Number(document.getElementById('ench-time-slider').value);
+            document.getElementById('ench-time-label').textContent = `${mins} min`;
+            document.getElementById('ench-slider-row').classList.toggle('hidden', bulk);
+            document.getElementById('ench-bulk-qty').classList.toggle('hidden', !bulk);
+
+            const xpLabel = document.getElementById('ench-xp-label');
+            const bulkQty = Math.max(1, Number(document.getElementById('ench-bulk-qty').value) || 1);
+
+            if (selVal.startsWith('gem:')) {
+                const g = TRACKED_GEMS[Number(selVal.split(':')[1])];
+                if (g) {
+                    const uncutBuy = getBuyPrice(g.uncutId);
+                    const cutSellRaw = getSellPrice(g.cutId);
+                    const netSell = cutSellRaw > 0 ? cutSellRaw - getTax(cutSellRaw) : 0;
+                    const profitPer = (uncutBuy > 0 && netSell > 0) ? netSell - uncutBuy : 0;
+                    const qty = bulk ? bulkQty : Math.floor((mins / 60) * 2500);
+                    const profit = profitPer * qty;
+                    const cap = uncutBuy * qty;
+                    document.getElementById('ench-sub').textContent = `${g.name} (Cut Gem) • ${formatGp(qty)} gems`;
+                    document.getElementById('ench-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                    document.getElementById('ench-capital').textContent = `${formatGp(cap)} gp`;
+                    document.getElementById('ench-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+                    xpLabel.textContent = 'Total Crafting XP';
+                    document.getElementById('ench-xp').textContent = `${formatGp(qty * g.xp)} XP`;
+                }
+            } else if (selVal.startsWith('bolt:')) {
+                const b = TRACKED_BOLTS[Number(selVal.split(':')[1])];
+                if (b) {
+                    const unenchBuy = getBuyPrice(b.unenchId);
+                    const enchSellRaw = getSellPrice(b.enchId);
+                    const netSell = enchSellRaw > 0 ? enchSellRaw - getTax(enchSellRaw) : 0;
+                    const runeCost = getBoltRuneCost(b);
+                    const costPer10 = unenchBuy > 0 ? unenchBuy * 10 + runeCost : 0;
+                    const profitPer10 = (costPer10 > 0 && netSell > 0) ? netSell * 10 - costPer10 : 0;
+                    const qty = bulk ? bulkQty : Math.floor((mins / 60) * 2000);
+                    const profit = profitPer10 * qty;
+                    const cap = costPer10 * qty;
+                    document.getElementById('ench-sub').textContent = `${b.name} • ${formatGp(qty)} casts (${formatGp(qty * 10)} bolts)`;
+                    document.getElementById('ench-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                    document.getElementById('ench-capital').textContent = `${formatGp(cap)} gp`;
+                    document.getElementById('ench-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+                    xpLabel.textContent = 'Total Magic XP';
+                    document.getElementById('ench-xp').textContent = `${formatGp(qty * b.xp)} XP`;
+                }
+            } else {
+                const target = selVal === 'all'
+                    ? rows[0]
+                    : rows.find(r => r.name === TRACKED_ENCHANTMENTS[Number(selVal.replace('jewel:', ''))]?.name) || rows[0];
+                if (target && target.enchSellRaw > 0) {
+                    const qty = bulk ? bulkQty : Math.floor((mins / 60) * 1500);
+                    const profit = target.enchProfit * qty;
+                    const cap = (target.unenchBuy + target.runeCost) * qty;
+                    document.getElementById('ench-sub').textContent = `${target.name} • ${formatGp(qty)} enchants`;
+                    document.getElementById('ench-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                    document.getElementById('ench-capital').textContent = `${formatGp(cap)} gp`;
+                    document.getElementById('ench-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+                    xpLabel.textContent = 'Total Magic + Crafting XP';
+                    document.getElementById('ench-xp').innerHTML = `${formatGp(qty * target.xp)} <span class="text-[11px] text-slate-400 font-normal">Mag</span> • ${formatGp(qty * (target.craftXp || 0))} <span class="text-[11px] text-pink-300 font-normal">Craft</span>`;
+                }
+            }
+        }
+
+        function renderGems() {
+            const tbody = document.getElementById('gems-body');
+            if (!tbody) return;
+
+            const rows = TRACKED_GEMS.map(g => {
+                const uncutBuy = getBuyPrice(g.uncutId);
+                const cutSellRaw = getSellPrice(g.cutId);
+                const netSell = cutSellRaw > 0 ? cutSellRaw - getTax(cutSellRaw) : 0;
+                const profit = (uncutBuy > 0 && netSell > 0) ? netSell - uncutBuy : 0;
+                const roi = uncutBuy > 0 ? (profit / uncutBuy) * 100 : 0;
+                return { ...g, uncutBuy, cutSellRaw, profit, roi, vol: getVolume(g.uncutId) };
+            });
+            applyTableSort('gems', rows);
+
+            tbody.innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">
+                            ${renderItemIcon(r.name)}
+                            <div>
+                                <div>${r.name} <span class="text-[10px] text-slate-500">(Limit ${formatGp(r.limit)})</span></div>
+                                <div class="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                    ${renderItemIcon(`Uncut ${r.name.toLowerCase()}`)}
+                                    <span>Uncut ${r.name.toLowerCase()} → Cut (${r.xp} Crafting XP)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.uncutBuy > 0 ? formatGp(r.uncutBuy) : '---'}${renderTrendArrow(r.uncutId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.cutSellRaw > 0 ? formatGp(r.cutSellRaw) : '---'}${renderTrendArrow(r.cutId, 'sell')}</td>
+                    <td class="py-3 px-4 text-right font-mono font-semibold ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(r.profit >= 0 ? '+' : '') + formatGp(r.profit)}</td>
+                    <td class="py-3 px-4 text-right font-mono ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.roi.toFixed(1)}%</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(r.vol)}</td>
+                    <td class="py-3 px-4 text-center">${renderTimerButton(r.uncutId)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function getBoltRuneCost(bolt) {
+            return bolt.runes.reduce((sum, r) => sum + (getBuyPrice(r.id) || 0) * r.qty, 0);
+        }
+
+        function renderBolts() {
+            const tbody = document.getElementById('bolts-body');
+            if (!tbody) return;
+
+            const rows = TRACKED_BOLTS.map(b => {
+                const unenchBuy = getBuyPrice(b.unenchId);
+                const enchSellRaw = getSellPrice(b.enchId);
+                const netSell = enchSellRaw > 0 ? enchSellRaw - getTax(enchSellRaw) : 0;
+                const runeCost = getBoltRuneCost(b);
+                const costPer10 = (unenchBuy > 0) ? unenchBuy * 10 + runeCost : 0;
+                const profitPer10 = (costPer10 > 0 && netSell > 0) ? netSell * 10 - costPer10 : 0;
+                const roi = costPer10 > 0 ? (profitPer10 / costPer10) * 100 : 0;
+                const runeLabel = b.runes.map(r => `${r.qty}× ${r.name}`).join(' + ');
+                return { ...b, unenchBuy, enchSellRaw, runeCost, profitPer10, roi, runeLabel, vol: getVolume(b.enchId) };
+            });
+            applyTableSort('bolts', rows);
+
+            tbody.innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">
+                            ${renderItemIcon(r.name)}
+                            <div>
+                                <div>${r.name}</div>
+                                <div class="text-[10px] text-slate-500">10× unench + ${r.runeLabel} (${r.xp} XP)</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.unenchBuy > 0 ? formatGp(r.unenchBuy) : '---'}${renderTrendArrow(r.unenchId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-sky-300">${formatGp(r.runeCost)}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.enchSellRaw > 0 ? formatGp(r.enchSellRaw) : '---'}${renderTrendArrow(r.enchId, 'sell')}</td>
+                    <td class="py-3 px-4 text-right font-mono font-semibold ${r.profitPer10 >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(r.profitPer10 >= 0 ? '+' : '') + formatGp(r.profitPer10)}</td>
+                    <td class="py-3 px-4 text-right font-mono ${r.profitPer10 >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.roi.toFixed(1)}%</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(r.vol)}</td>
+                    <td class="py-3 px-4 text-center">${renderTimerButton(r.unenchId)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderBows() {
+            const tbody = document.getElementById('bows-body');
+            const bs = getBuyPrice(BOW_STRING_ID);
+            const nat = getNatPrice();
+
+            const rows = TRACKED_BOWS.map(b => {
+                const logBuy = getBuyPrice(b.logId);
+                const unstrungBuy = getBuyPrice(b.unstrungId);
+                const strungSellRaw = getSellPrice(b.strungId);
+                const netSell = strungSellRaw > 0 ? strungSellRaw - getTax(strungSellRaw) : 0;
+                const alchVal = state.mappingById[b.strungId]?.highalch || 0;
+                const alchBeatsSell = (alchVal - nat) > netSell && alchVal > 0;
+                const cost = (unstrungBuy > 0 && bs > 0) ? unstrungBuy + bs : 0;
+                const profit = cost > 0 && netSell > 0 ? netSell - cost : 0;
+                const roi = cost > 0 ? (profit / cost) * 100 : 0;
+                return { ...b, logBuy, unstrungBuy, strungSellRaw, profit, roi, alchBeatsSell, vol: getVolume(b.strungId) };
+            });
+            applyTableSort('bows', rows);
+
+            tbody.innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">
+                            ${renderItemIcon(r.name)}
+                            <div>
+                                <div>${r.name} ${r.alchBeatsSell ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold">Alch &gt; Sell</span>' : ''}</div>
+                                <div class="text-[10px] text-slate-500">Mat: Unstrung bow + 1× Bow string</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.logBuy > 0 ? formatGp(r.logBuy) : '---'}${renderTrendArrow(r.logId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.unstrungBuy > 0 ? formatGp(r.unstrungBuy) : '---'}${renderTrendArrow(r.unstrungId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.strungSellRaw > 0 ? formatGp(r.strungSellRaw) : '---'}${renderTrendArrow(r.strungId, 'sell')}</td>
+                    <td class="py-3 px-4 text-right font-mono font-semibold ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(r.profit >= 0 ? '+' : '') + formatGp(r.profit)}</td>
+                    <td class="py-3 px-4 text-right font-mono ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.roi.toFixed(1)}%</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(r.vol)}</td>
+                    <td class="py-3 px-4 text-center">${renderTimerButton(r.unstrungId)}</td>
+                </tr>
+            `).join('');
+
+            const selIdx = document.getElementById('bow-item-select').value;
+            const target = selIdx === 'all' ? rows[0] : rows.find(r => r.name === TRACKED_BOWS[Number(selIdx)]?.name) || rows[0];
+            const bulk = document.getElementById('bow-bulk-toggle').checked;
+            const mins = Number(document.getElementById('bow-time-slider').value);
+            document.getElementById('bow-time-label').textContent = `${mins} min`;
+            document.getElementById('bow-slider-row').classList.toggle('hidden', bulk);
+            document.getElementById('bow-bulk-qty').classList.toggle('hidden', !bulk);
+
+            if (target && target.unstrungBuy > 0 && bs > 0) {
+                const qty = bulk ? Math.max(1, Number(document.getElementById('bow-bulk-qty').value) || 1) : Math.floor((mins / 60) * 2400);
+                const profit = target.profit * qty;
+                const cap = (target.unstrungBuy + bs) * qty;
+                document.getElementById('bow-sub').textContent = `${target.name} • ${formatGp(qty)} bows strung`;
+                document.getElementById('bow-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
+                document.getElementById('bow-capital').textContent = `${formatGp(cap)} gp`;
+                document.getElementById('bow-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
+                document.getElementById('bow-xp').textContent = `${formatGp(qty * target.xp)} XP`;
+            }
+        }
+
+        function renderAmmo() {
+            const tbody = document.getElementById('ammo-body');
+            if (!tbody) return;
+
+            const rows = TRACKED_AMMO.map(a => {
+                const tipBuy = getBuyPrice(a.tipId);
+                const baseBuy = getBuyPrice(a.baseId);
+                const sellRaw = getSellPrice(a.prodId);
+                const netSell = sellRaw > 0 ? sellRaw - getTax(sellRaw) : 0;
+                const cost = (tipBuy > 0 && baseBuy > 0) ? tipBuy + baseBuy : 0;
+                const profit = cost > 0 && netSell > 0 ? netSell - cost : 0;
+                const roi = cost > 0 ? (profit / cost) * 100 : 0;
+                return { ...a, tipBuy, baseBuy, sellRaw, profit, roi, vol: getVolume(a.prodId) };
+            });
+            applyTableSort('ammo', rows);
+
+            tbody.innerHTML = rows.map(r => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">
+                            ${renderItemIcon(r.name)}
+                            <div>
+                                <div>${r.name}</div>
+                                <div class="text-[10px] text-slate-500">Mat: 1× ${state.mappingById[r.tipId]?.name || 'Tip'} + 1× ${r.baseId === FEATHER_ID ? 'Feather' : 'Headless arrow'}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.tipBuy > 0 ? formatGp(r.tipBuy) : '---'}${renderTrendArrow(r.tipId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.baseBuy > 0 ? formatGp(r.baseBuy) : '---'}${renderTrendArrow(r.baseId, 'buy')}</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-200">${r.sellRaw > 0 ? formatGp(r.sellRaw) : '---'}${renderTrendArrow(r.prodId, 'sell')}</td>
+                    <td class="py-3 px-4 text-right font-mono font-semibold ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(r.profit >= 0 ? '+' : '') + formatGp(r.profit)}</td>
+                    <td class="py-3 px-4 text-right font-mono ${r.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.roi.toFixed(1)}%</td>
+                    <td class="py-3 px-4 text-right font-mono text-slate-400">${formatGp(r.vol)}</td>
+                    <td class="py-3 px-4 text-center">${renderTimerButton(r.tipId)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPlanner() {
+            const tbody = document.getElementById('planner-body');
+            const items = [];
+            const natCost = getNatPrice();
+            const cosmic = getCosmicPrice();
+
+            state.trackedIds.forEach(id => {
+                const meta = state.mappingById[id];
+                if (!meta || !meta.highalch) return;
+                const best = getBestAlchMethod(id);
+                if (best.cost <= 0) return;
+                const profit = meta.highalch - best.cost - natCost;
+                const timeHint = best.method === 'Smith' ? ' • ~3s/item' : best.method === 'Craft' ? ' • ~1.8s/item' : ' • 3s/alch';
+                let matNote = '';
+                const recipe = ALCH_RECIPES[id];
+                if (recipe && (best.method === 'Smith' || best.method === 'Craft')) {
+                    const totalMat = best.matCost + natCost;
+                    const matRoi = totalMat > 0 ? (profit / totalMat) * 100 : 0;
+                    const buyWord = best.method === 'Smith' ? 'bars' : 'hides';
+                    if (profit > 0 && matRoi >= 5) {
+                        matNote = `<div class="text-[10px] text-emerald-400">Buy ${recipe.qty}× ${recipe.matName} (${formatGp(best.matCost)} gp • ${matRoi.toFixed(1)}% ROI)</div>`;
+                    } else if (profit > 0) {
+                        matNote = `<div class="text-[10px] text-amber-300">Low ROI (${matRoi.toFixed(1)}%) — consider sourcing ${buyWord} yourself</div>`;
+                    } else {
+                        matNote = `<div class="text-[10px] text-red-400">Loss if bought (${matRoi.toFixed(1)}% ROI) — source ${buyWord} yourself</div>`;
+                    }
+                }
+                items.push({ name: `${meta.name} (${best.method}${timeHint})`, subNote: matNote, iconName: meta.name, cat: 'High Alch', badge: 'bg-amber-500/20 text-amber-300', unit: 'cast', profit, gpHr: profit * 1200 });
+            });
+
+            TRACKED_POTIONS.forEach(p => {
+                const buy3 = getBuyPrice(p.id3);
+                const sell4 = getSellPrice(p.id4);
+                if (buy3 <= 0 || sell4 <= 0) return;
+                const profit = (sell4 - getTax(sell4)) * 3 - buy3 * 4;
+                items.push({ name: `${p.name} (3→4)`, iconName: `${p.name} (4)`, cat: 'Decanting', badge: 'bg-emerald-500/20 text-emerald-300', unit: 'set', profit, gpHr: profit * 1000 });
+            });
+
+            TRACKED_ENCHANTMENTS.forEach(e => {
+                const matCost = getBuyPrice(e.gemId) + getBuyPrice(e.barId);
+                const unenchBuy = getBuyPrice(e.unenchId);
+                const enchSell = getSellPrice(e.enchId);
+                if (enchSell <= 0) return;
+                const netEnch = enchSell - getTax(enchSell);
+                const runeCost = e.runes.reduce((sum, r) => sum + (getBuyPrice(r.id) || 0) * r.qty, 0);
+                if (unenchBuy > 0) {
+                    const ep = netEnch - unenchBuy - runeCost;
+                    items.push({ name: `${e.name} (Enchant)`, iconName: e.name, cat: 'Enchanting', badge: 'bg-sky-500/20 text-sky-300', unit: 'cast', profit: ep, gpHr: ep * 1500 });
+                }
+                if (matCost > 0) {
+                    const cep = netEnch - matCost - runeCost;
+                    items.push({ name: `${e.name} (Craft + Enchant)`, iconName: e.name, cat: 'Craft + Enchant', badge: 'bg-cyan-500/20 text-cyan-300', unit: 'item', profit: cep, gpHr: cep * 800 });
+                }
+            });
+
+            const bs = getBuyPrice(BOW_STRING_ID);
+            TRACKED_BOWS.forEach(b => {
+                const u = getBuyPrice(b.unstrungId);
+                const s = getSellPrice(b.strungId);
+                if (u <= 0 || s <= 0 || bs <= 0) return;
+                const profit = (s - getTax(s)) - u - bs;
+                items.push({ name: `${b.name} (String)`, iconName: b.name, cat: 'Fletching', badge: 'bg-purple-500/20 text-purple-300', unit: 'bow', profit, gpHr: profit * 2400 });
+            });
+
+            TRACKED_AMMO.forEach(a => {
+                const t = getBuyPrice(a.tipId);
+                const b = getBuyPrice(a.baseId);
+                const s = getSellPrice(a.prodId);
+                if (t <= 0 || b <= 0 || s <= 0) return;
+                const profit = (s - getTax(s)) - t - b;
+                items.push({ name: a.name, iconName: a.name, cat: 'Ammo', badge: 'bg-indigo-500/20 text-indigo-300', unit: 'unit', profit, gpHr: profit * a.rate });
+            });
+
+            TRACKED_BOLTS.forEach(b => {
+                const u = getBuyPrice(b.unenchId);
+                const s = getSellPrice(b.enchId);
+                if (u <= 0 || s <= 0) return;
+                const runeCost = getBoltRuneCost(b);
+                const profit = (s - getTax(s)) * 10 - (u * 10 + runeCost);
+                items.push({ name: `${b.name} (Enchant 10)`, iconName: b.name, cat: 'Bolt Enchant', badge: 'bg-sky-500/20 text-sky-300', unit: 'cast', profit, gpHr: profit * 2000 });
+            });
+
+            TRACKED_GEMS.forEach(g => {
+                const u = getBuyPrice(g.uncutId);
+                const s = getSellPrice(g.cutId);
+                if (u <= 0 || s <= 0) return;
+                const profit = (s - getTax(s)) - u;
+                items.push({ name: `${g.name} (Cut Gem)`, iconName: g.name, cat: 'Gem Cutting', badge: 'bg-pink-500/20 text-pink-300', unit: 'gem', profit, gpHr: profit * 2500 });
+            });
+
+            applyTableSort('planner', items);
+
+            tbody.innerHTML = items.slice(0, 40).map(i => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-medium text-white">
+                        <div class="flex items-center gap-2.5">${renderItemIcon(i.iconName)}<div><div>${i.name}</div>${i.subNote || ''}</div></div>
+                    </td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg text-[10px] font-semibold ${i.badge}">${i.cat}</span></td>
+                    <td class="py-3 px-4 text-right font-mono ${i.profit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(i.profit >= 0 ? '+' : '') + formatGp(i.profit)} gp <span class="text-slate-500">/ ${i.unit}</span></td>
+                    <td class="py-3 px-4 text-right font-mono font-bold ${i.gpHr >= 0 ? 'text-emerald-400' : 'text-red-400'}">${(i.gpHr >= 0 ? '+' : '') + formatGp(i.gpHr)} gp</td>
+                    <td class="py-3 px-4 text-center">${i.gpHr >= 250000 ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">✓ Worth It</span>' : i.gpHr > 0 ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-semibold">~ Meh</span>' : '<span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-semibold">✕ Loss</span>'}</td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== ACTIONS & EVENTS ====================
+        function addItem(id) {
+            if (!state.trackedIds.includes(id)) {
+                state.trackedIds.push(id);
+                saveStorage();
+                populateSelects();
+                renderAll();
+            }
+            document.getElementById('item-search').value = '';
+            document.getElementById('search-results').classList.add('hidden');
+        }
+
+        function removeItem(id) {
+            state.trackedIds = state.trackedIds.filter(x => x !== id);
+            saveStorage();
+            populateSelects();
+            renderAll();
+        }
+
+        function bindEvents() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tab = btn.dataset.tab;
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        const active = b.dataset.tab === tab;
+                        b.className = active
+                            ? 'tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-amber-500 text-slate-950'
+                            : 'tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800';
+                    });
+                    ['alch', 'potions', 'enchant', 'bows', 'planner'].forEach(id => {
+                        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+                    });
+                });
+            });
+
+            document.getElementById('btn-refresh').addEventListener('click', fetchPrices);
+            document.getElementById('nat-override').addEventListener('input', e => {
+                const val = Number(e.target.value);
+                state.customNatPrice = val > 0 ? val : null;
+                localStorage.setItem('osrs_nat_override', state.customNatPrice || '');
+                renderAll();
+            });
+
+            document.getElementById('btn-load-presets').addEventListener('click', () => {
+                state.trackedIds = [...new Set([...state.trackedIds, ...WIKI_PRESET_IDS])];
+                saveStorage();
+                populateSelects();
+                renderAll();
+            });
+
+            document.getElementById('btn-toggle-anomaly').addEventListener('click', () => {
+                const panel = document.getElementById('anomaly-panel');
+                const willShow = panel.classList.contains('hidden');
+                panel.classList.toggle('hidden', !willShow);
+                if (willShow) renderAnomalies();
+            });
+
+            document.getElementById('btn-scan-anomalies').addEventListener('click', renderAnomalies);
+            ['anomaly-min-profit', 'anomaly-min-vol', 'anomaly-min-limit', 'anomaly-exclude-presets'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('change', renderAnomalies);
+            });
+
+            const reRenderIds = [
+                'alch-pot-item', 'alch-bulk-toggle', 'alch-bulk-qty', 'alch-cont-toggle',
+                'alch-time-slider', 'alch-profitable-only', 'pot-item-select', 'pot-time-slider',
+                'ench-item-select', 'ench-bulk-toggle', 'ench-bulk-qty', 'ench-time-slider',
+                'bow-item-select', 'bow-bulk-toggle', 'bow-bulk-qty', 'bow-time-slider'
+            ];
+            reRenderIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', renderAll);
+            });
+
+            // Search autocomplete
+            const searchInput = document.getElementById('item-search');
+            const resultsBox = document.getElementById('search-results');
+            searchInput.addEventListener('input', () => {
+                const q = searchInput.value.trim().toLowerCase();
+                if (q.length < 2) { resultsBox.classList.add('hidden'); return; }
+                const matches = state.mapping.filter(m => m.name.toLowerCase().includes(q) && m.highalch > 0).slice(0, 15);
+                resultsBox.innerHTML = matches.map(m => `
+                    <button type="button" onclick="addItem(${m.id})" class="w-full text-left px-3 py-2 text-xs hover:bg-slate-800 flex items-center justify-between border-b border-slate-800/50 last:border-0">
+                        <span class="flex items-center gap-2">${renderItemIcon(m.name)}<span>${m.name}</span></span>
+                        <span class="text-slate-400 font-mono">Alch: ${formatGp(m.highalch)}</span>
+                    </button>
+                `).join('') || '<div class="px-3 py-2 text-xs text-slate-500">No items found</div>';
+                resultsBox.classList.remove('hidden');
+            });
+
+            // Backup modal
+            const modal = document.getElementById('backup-modal');
+            const textarea = document.getElementById('backup-textarea');
+            document.getElementById('btn-backup').addEventListener('click', () => {
+                textarea.value = JSON.stringify({ trackedIds: state.trackedIds, timers: state.timers }, null, 2);
+                modal.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-backup').addEventListener('click', () => modal.classList.add('hidden'));
+            document.getElementById('btn-copy-backup').addEventListener('click', () => {
+                textarea.select();
+                document.execCommand('copy');
+                showBanner('Backup JSON copied to clipboard!', false);
+            });
+            document.getElementById('btn-import-backup').addEventListener('click', () => {
+                try {
+                    const parsed = JSON.parse(textarea.value);
+                    if (Array.isArray(parsed.trackedIds)) state.trackedIds = parsed.trackedIds;
+                    if (parsed.timers && typeof parsed.timers === 'object') state.timers = parsed.timers;
+                    saveStorage();
+                    populateSelects();
+                    renderAll();
+                    modal.classList.add('hidden');
+                    showBanner('Backup imported successfully!', false);
+                } catch (e) {
+                    showBanner('Invalid JSON backup.');
+                }
+            });
+
+            // Discord Webhook modal
+            const discordModal = document.getElementById('discord-modal');
+            const webhookInput = document.getElementById('discord-webhook-url');
+            const autoToggle = document.getElementById('discord-auto-toggle');
+            const autoMode = document.getElementById('discord-auto-mode');
+            const autoInterval = document.getElementById('discord-auto-interval');
+
+            const syncDiscordAutoUI = () => {
+                const enabled = autoToggle.checked;
+                const mins = Number(autoInterval.value) || 15;
+                localStorage.setItem('osrs_discord_auto', enabled ? '1' : '0');
+                localStorage.setItem('osrs_discord_auto_mode', autoMode.value);
+                localStorage.setItem('osrs_discord_auto_interval', String(mins));
+                if (enabled) {
+                    localStorage.setItem('osrs_discord_last_sent', String(Date.now()));
+                    localStorage.setItem('osrs_discord_next_at', String(Date.now() + mins * 60 * 1000));
+                } else {
+                    localStorage.removeItem('osrs_discord_next_at');
+                }
+                restartDiscordAutoTimer();
+            };
+
+            if (localStorage.getItem('osrs_discord_auto') === '1') autoToggle.checked = true;
+            if (localStorage.getItem('osrs_discord_auto_mode')) autoMode.value = localStorage.getItem('osrs_discord_auto_mode');
+            if (localStorage.getItem('osrs_discord_auto_interval')) autoInterval.value = localStorage.getItem('osrs_discord_auto_interval');
+
+            document.getElementById('btn-discord').addEventListener('click', () => {
+                webhookInput.value = localStorage.getItem('osrs_discord_webhook') || '';
+                discordModal.classList.remove('hidden');
+            });
+            document.getElementById('btn-close-discord').addEventListener('click', () => discordModal.classList.add('hidden'));
+            webhookInput.addEventListener('input', () => {
+                localStorage.setItem('osrs_discord_webhook', webhookInput.value.trim());
+            });
+            document.getElementById('btn-discord-clear').addEventListener('click', () => {
+                webhookInput.value = '';
+                autoToggle.checked = false;
+                localStorage.removeItem('osrs_discord_webhook');
+                localStorage.removeItem('osrs_discord_auto');
+                localStorage.removeItem('osrs_discord_last_sent');
+                localStorage.removeItem('osrs_discord_next_at');
+                restartDiscordAutoTimer();
+                showBanner('Cleared saved Discord webhook URL and stopped auto-send.', false);
+            });
+            autoToggle.addEventListener('change', syncDiscordAutoUI);
+            autoMode.addEventListener('change', syncDiscordAutoUI);
+            autoInterval.addEventListener('change', syncDiscordAutoUI);
+            document.getElementById('btn-discord-send-anomalies').addEventListener('click', () => sendDiscordAlert('anomalies'));
+            document.getElementById('btn-discord-send-top').addEventListener('click', () => sendDiscordAlert('top'));
+            document.getElementById('btn-discord-send-both').addEventListener('click', () => sendDiscordAlert('both'));
+            restartDiscordAutoTimer();
+        }
+
+        let discordAutoTimerId = null;
+        function restartDiscordAutoTimer() {
+            if (discordAutoTimerId) {
+                clearTimeout(discordAutoTimerId);
+                discordAutoTimerId = null;
+            }
+            const enabled = document.getElementById('discord-auto-toggle')?.checked;
+            const status = document.getElementById('discord-auto-status');
+            if (!enabled) {
+                if (status) status.textContent = 'Auto-send is off.';
+                return;
+            }
+            const mins = Number(document.getElementById('discord-auto-interval')?.value) || 15;
+            const mode = document.getElementById('discord-auto-mode')?.value || 'both';
+            const modeLabel = mode === 'both' ? 'Both (Anomalies + Top)' : (mode === 'anomalies' ? 'Top Anomalies' : 'Top Money-Makers');
+            const intervalMs = mins * 60 * 1000;
+            let nextAt = Number(localStorage.getItem('osrs_discord_next_at') || 0);
+            if (!nextAt || nextAt <= Date.now()) {
+                nextAt = Date.now() + intervalMs;
+                localStorage.setItem('osrs_discord_next_at', String(nextAt));
+            }
+            const delayMs = Math.max(5000, nextAt - Date.now());
+            if (status) status.textContent = `Active: sending ${modeLabel} every ${mins} min (next at ${new Date(nextAt).toLocaleTimeString()}).`;
+            discordAutoTimerId = setTimeout(async () => {
+                await sendDiscordAlert(mode, true);
+                if (document.getElementById('discord-auto-toggle')?.checked) {
+                    localStorage.setItem('osrs_discord_next_at', String(Date.now() + intervalMs));
+                    restartDiscordAutoTimer();
+                }
+            }, delayMs);
+        }
+
+        async function sendDiscordAlert(mode, isAuto = false) {
+            const url = (document.getElementById('discord-webhook-url')?.value || '').trim();
+            if (!url || !url.startsWith('https://')) {
+                if (!isAuto) showBanner('Please enter a valid Discord Webhook URL first.');
+                return;
+            }
+            if (isAuto) {
+                const mins = Number(document.getElementById('discord-auto-interval')?.value) || 15;
+                const lastSent = Number(localStorage.getItem('osrs_discord_last_sent') || 0);
+                if (lastSent > 0 && (Date.now() - lastSent) < (mins * 60 * 1000 - 5000)) {
+                    restartDiscordAutoTimer();
+                    return;
+                }
+            }
+            localStorage.setItem('osrs_discord_webhook', url);
+
+            const natCost = getNatPrice();
+            const footer = { text: isAuto ? 'Auto-alert' : 'Manual send' };
+            const timestamp = new Date().toISOString();
+            const embeds = [];
+
+            if (mode === 'anomalies' || mode === 'both') {
+                const minProfit = Number(document.getElementById('anomaly-min-profit')?.value) || 300;
+                const minVol = Number(document.getElementById('anomaly-min-vol')?.value) || 10;
+                const minLimit = Number(document.getElementById('anomaly-min-limit')?.value) || 0;
+                const trackedSet = new Set(state.trackedIds);
+                const cands = [];
+                for (let i = 0; i < state.mapping.length; i++) {
+                    const m = state.mapping[i];
+                    if (!m || !m.highalch || m.highalch <= 0 || trackedSet.has(m.id)) continue;
+                    const buy = getBuyPrice(m.id);
+                    const vol = getVolume(m.id);
+                    const lim = m.limit || 0;
+                    if (buy <= 0 || vol < minVol || lim < minLimit) continue;
+                    const profit = m.highalch - buy - natCost;
+                    if (profit < minProfit) continue;
+                    cands.push({ name: m.name, buy, profit, vol, lim });
+                }
+                cands.sort((a, b) => b.profit - a.profit);
+                const lines = cands.slice(0, 10).map(c => `**${c.name}** — Buy: \`${formatGp(c.buy)}\` • Profit: **+${formatGp(c.profit)} gp** • Vol: ${formatGp(c.vol)}`);
+                embeds.push({
+                    title: `🔥 Top High Alch Anomalies (Nat: ${formatGp(natCost)} gp)`,
+                    description: lines.length ? lines.join('\n') : 'No anomalies currently match your filters.',
+                    color: 16098851,
+                    footer,
+                    timestamp
+                });
+            }
+
+            if (mode === 'top' || mode === 'both') {
+                const best = state.trackedIds.map(id => {
+                    const m = state.mappingById[id];
+                    if (!m || !m.highalch) return null;
+                    const b = getBestAlchMethod(id);
+                    if (b.cost <= 0) return null;
+                    const profit = m.highalch - b.cost - natCost;
+                    return { name: m.name, method: b.method, profit, gpHr: profit * 1200 };
+                }).filter(Boolean).sort((a, b) => b.gpHr - a.gpHr).slice(0, 10);
+                const lines = best.map(i => `**${i.name}** (${i.method}) — **+${formatGp(i.profit)} gp/cast** (~${formatGp(i.gpHr)} gp/hr)`);
+                embeds.push({
+                    title: `💰 Top Watchlist High Alch (Nat: ${formatGp(natCost)} gp)`,
+                    description: lines.length ? lines.join('\n') : 'No watchlist items with live prices yet.',
+                    color: 6521841,
+                    footer,
+                    timestamp
+                });
+            }
+
+            try {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: 'OSRS Flip & Alch Tracker',
+                        embeds
+                    })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                localStorage.setItem('osrs_discord_last_sent', String(Date.now()));
+                if (!isAuto) {
+                    document.getElementById('discord-modal').classList.add('hidden');
+                    showBanner('Sent to Discord successfully!', false);
+                } else {
+                    const status = document.getElementById('discord-auto-status');
+                    if (status) status.textContent = `Last auto-sent at ${new Date().toLocaleTimeString()}.`;
+                }
+            } catch (e) {
+                console.error(e);
+                if (!isAuto) showBanner('Failed to send Discord webhook. Check the URL and try again.');
+            }
+        }
+
+        // ==================== INIT ====================
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadStorage();
+            bindEvents();
+            await fetchMapping();
+            await fetchPrices();
+            setInterval(() => {
+                state.refreshSeconds--;
+                if (state.refreshSeconds <= 0) {
+                    fetchPrices();
+                } else {
+                    document.getElementById('refresh-countdown').textContent = `(${state.refreshSeconds}s)`;
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
