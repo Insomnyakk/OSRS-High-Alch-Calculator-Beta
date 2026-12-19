@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OSRS High Alch & Money-Making Tracker</title>
+    <title>Corbin's OSRS Flip &amp; Alch Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@
                     HA
                 </div>
                 <div>
-                    <h1 class="text-base sm:text-lg font-bold text-white leading-tight">OSRS Flip &amp; Alch Tracker</h1>
+                    <h1 class="text-base sm:text-lg font-bold text-white leading-tight">Corbin's OSRS Flip &amp; Alch Tracker</h1>
                     <p class="text-[11px] text-slate-400">Live Wiki GE Prices • <span id="last-updated">Waiting for sync...</span></p>
                 </div>
             </div>
@@ -98,16 +98,19 @@
                             <span>Bulk Mode</span>
                         </label>
                         <input id="alch-bulk-qty" type="number" min="1" value="1000" class="hidden w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-1 text-xs font-mono text-amber-300 text-right" />
-                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer" title="Respects 4h GE trade limits">
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/70 px-2.5 py-1.5 rounded-xl cursor-pointer" title="When ON, scales for the full time window. When OFF, caps at 1 GE 4h buy limit.">
                             <input id="alch-cont-toggle" type="checkbox" class="accent-emerald-500 rounded" checked />
                             <span>Continuous</span>
                         </label>
                     </div>
                 </div>
-                <div id="alch-slider-row" class="flex items-center gap-3">
-                    <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
-                    <input id="alch-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-amber-500" />
-                    <span id="alch-time-label" class="text-xs font-mono font-semibold text-amber-300 w-16 text-right">60 min</span>
+                <div id="alch-slider-row" class="space-y-1">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-slate-400 whitespace-nowrap">Time Window:</span>
+                        <input id="alch-time-slider" type="range" min="15" max="240" step="15" value="60" class="flex-1 accent-amber-500" />
+                        <span id="alch-time-label" class="text-xs font-mono font-semibold text-amber-300 w-16 text-right">60 min</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500"><strong>Continuous ON:</strong> scales for the full time window (ignores 4h GE buy limit). <strong>OFF:</strong> caps at one 4h GE buy limit.</p>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
@@ -483,6 +486,7 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
                 <h2 class="text-sm font-bold text-white">1-Hour Profit Planner</h2>
                 <p class="text-xs text-slate-400 mt-0.5">All tracked methods ranked by estimated GP/hour at live GE prices. High Alch rows automatically compare <strong>(Buy)</strong> vs. <strong>(Smith)</strong> vs. <strong>(Craft)</strong> with per-item action times.</p>
+                <p class="text-[11px] text-amber-300/90 mt-1.5">Note: Smithing <strong>B↔A</strong> (Bank↔Anvil) loop times assume the <strong>Varrock West Bank</strong> anvil route (~6s round-trip incl. banking). Times may be slower at other anvils.</p>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
                 <div class="overflow-x-auto">
@@ -1178,7 +1182,7 @@
                 const maxCastsByTime = Math.floor((mins / 60) * 1200);
                 const qty = bulk
                     ? Math.max(1, Number(document.getElementById('alch-bulk-qty').value) || 1)
-                    : (cont ? Math.min(target.limit, maxCastsByTime) : maxCastsByTime);
+                    : (cont ? maxCastsByTime : Math.min(target.limit, maxCastsByTime));
                 const profit = target.profit * qty;
                 const cap = (target.bestCost + natCost) * qty;
                 document.getElementById('alch-pot-sub').textContent = `${target.name} (${target.method}) • ${formatGp(qty)} casts • ~${formatDuration(qty * 3)}`;
@@ -1548,22 +1552,37 @@
                 const best = getBestAlchMethod(id);
                 if (best.cost <= 0) return;
                 const profit = meta.highalch - best.cost - natCost;
-                const timeHint = best.method === 'Smith' ? ' • ~3s/item' : best.method === 'Craft' ? ' • ~1.8s/item' : ' • 3s/alch';
-                let matNote = '';
+                let secsPerItem = 3.0;
+                let timeHint = ' • 3.0s/alch';
                 const recipe = ALCH_RECIPES[id];
+                if (recipe && best.method === 'Smith') {
+                    const itemsPerInv = Math.max(1, Math.floor(27 / recipe.qty)); // 27 slots (1 hammer)
+                    const bankAnvilLoop = 6.0; // Varrock West Bank <-> Anvil round-trip (running + banking)
+                    const invSeconds = (itemsPerInv * 6.0) + bankAnvilLoop; // smith (3s) + alch (3s) per item + B↔A loop
+                    secsPerItem = invSeconds / itemsPerInv;
+                    timeHint = ` • ${secsPerItem.toFixed(1)}s/item (${invSeconds.toFixed(0)}s for ${itemsPerInv}/inv, incl. ${bankAnvilLoop}s Varrock W B↔A)`;
+                } else if (recipe && best.method === 'Craft') {
+                    const itemsPerInv = Math.max(1, Math.floor(26 / recipe.qty)); // 26 slots (needle + thread)
+                    const bankLoop = 4.0; // Bank trip overhead
+                    const invSeconds = (itemsPerInv * 4.8) + bankLoop; // craft (1.8s) + alch (3s) per item + bank trip
+                    secsPerItem = invSeconds / itemsPerInv;
+                    timeHint = ` • ${secsPerItem.toFixed(1)}s/item (${invSeconds.toFixed(0)}s for ${itemsPerInv}/inv, incl. ${bankLoop}s B)`;
+                }
+                const itemsPerHr = Math.floor(3600 / secsPerItem);
+                let matNote = '';
                 if (recipe && (best.method === 'Smith' || best.method === 'Craft')) {
                     const totalMat = best.matCost + natCost;
                     const matRoi = totalMat > 0 ? (profit / totalMat) * 100 : 0;
                     const buyWord = best.method === 'Smith' ? 'bars' : 'hides';
                     if (profit > 0 && matRoi >= 5) {
-                        matNote = `<div class="text-[10px] text-emerald-400">Buy ${recipe.qty}× ${recipe.matName} (${formatGp(best.matCost)} gp • ${matRoi.toFixed(1)}% ROI)</div>`;
+                        matNote = `<div class="text-[10px] text-emerald-400">Buy ${recipe.qty}× ${recipe.matName} (${formatGp(best.matCost)} gp • ${matRoi.toFixed(1)}% ROI) • ~${formatGp(itemsPerHr)}/hr</div>`;
                     } else if (profit > 0) {
-                        matNote = `<div class="text-[10px] text-amber-300">Low ROI (${matRoi.toFixed(1)}%) — consider sourcing ${buyWord} yourself</div>`;
+                        matNote = `<div class="text-[10px] text-amber-300">Low ROI (${matRoi.toFixed(1)}%) — consider sourcing ${buyWord} yourself • ~${formatGp(itemsPerHr)}/hr</div>`;
                     } else {
-                        matNote = `<div class="text-[10px] text-red-400">Loss if bought (${matRoi.toFixed(1)}% ROI) — source ${buyWord} yourself</div>`;
+                        matNote = `<div class="text-[10px] text-red-400">Loss if bought (${matRoi.toFixed(1)}% ROI) — source ${buyWord} yourself • ~${formatGp(itemsPerHr)}/hr</div>`;
                     }
                 }
-                items.push({ name: `${meta.name} (${best.method}${timeHint})`, subNote: matNote, iconName: meta.name, cat: 'High Alch', badge: 'bg-amber-500/20 text-amber-300', unit: 'cast', profit, gpHr: profit * 1200 });
+                items.push({ name: `${meta.name} (${best.method}${timeHint})`, subNote: matNote, iconName: meta.name, cat: 'High Alch', badge: 'bg-amber-500/20 text-amber-300', unit: 'item', profit, gpHr: profit * itemsPerHr });
             });
 
             TRACKED_POTIONS.forEach(p => {
@@ -1917,7 +1936,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        username: 'OSRS Flip & Alch Tracker',
+                        username: "Corbin's OSRS Flip & Alch Tracker",
                         embeds
                     })
                 });
