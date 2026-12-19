@@ -49,6 +49,10 @@
                     Backup
                 </button>
 
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLScsfV5CHRzYTsSrV191gHrGu9mpkFWL4DA_3B5PITSIENpgPQ/viewform" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+                    Feedback
+                </a>
+
                 <button id="btn-discord" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition">
                     Discord
                 </button>
@@ -514,11 +518,42 @@
                 <h3 class="text-sm font-bold text-white">Watchlist Backup (Export / Import)</h3>
                 <button id="btn-close-backup" type="button" class="text-slate-400 hover:text-white">✕</button>
             </div>
-            <p class="text-xs text-slate-400">Copy your JSON backup to save it, or paste a saved backup below and click Import.</p>
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-300 space-y-1.5">
+                <p><strong class="text-amber-300">How to use:</strong> Everything is saved locally in your browser. Use this JSON snapshot to back up your watchlist and 4h GE limit timers, move them to another device, or share your list with friends.</p>
+                <ul class="list-disc list-inside text-slate-400 space-y-0.5">
+                    <li><strong class="text-slate-200">Save / Share:</strong> Click <span class="text-white font-semibold">Copy JSON</span> and paste it into Notes, Discord, or a message.</li>
+                    <li><strong class="text-slate-200">Restore / Load:</strong> Paste a saved or friend's JSON code below and click <span class="text-amber-300 font-semibold">Import</span>.</li>
+                </ul>
+            </div>
             <textarea id="backup-textarea" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-amber-500"></textarea>
             <div class="flex items-center justify-end gap-2">
                 <button id="btn-copy-backup" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Copy JSON</button>
                 <button id="btn-import-backup" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback / Bug Report Modal -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Suggestions &amp; Bug Reports</h3>
+                <button id="btn-close-feedback" type="button" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-xs text-slate-400">Found a price bug, calculation error, or have an idea to make the tracker better? Leave a note below.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select id="feedback-type" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                    <option value="Suggestion">💡 Suggestion</option>
+                    <option value="Bug / Error">🐛 Bug / Error Report</option>
+                    <option value="Price / Data">📊 Price / Data Issue</option>
+                </select>
+                <input id="feedback-user" type="text" placeholder="RSN / Discord (optional)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <textarea id="feedback-message" rows="5" placeholder="Describe your suggestion or the error you ran into..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500"></textarea>
+            <p id="feedback-note" class="text-[10px] text-slate-500">Sends via your configured Discord Webhook, or you can copy the formatted report to share.</p>
+            <div class="flex items-center justify-end gap-2">
+                <button id="btn-copy-feedback" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Copy Report</button>
+                <button id="btn-send-feedback" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950">Send Feedback</button>
             </div>
         </div>
     </div>
@@ -1790,6 +1825,88 @@
                     showBanner('Backup imported successfully!', false);
                 } catch (e) {
                     showBanner('Invalid JSON backup.');
+                }
+            });
+
+            // Feedback / Bug Report modal
+            // Optional: paste your own Discord webhook URL here to receive everyone's feedback automatically
+            const FEEDBACK_WEBHOOK_URL = '';
+            const feedbackModal = document.getElementById('feedback-modal');
+            const feedbackType = document.getElementById('feedback-type');
+            const feedbackUser = document.getElementById('feedback-user');
+            const feedbackMessage = document.getElementById('feedback-message');
+
+            const buildFeedbackText = () => {
+                const type = feedbackType.value;
+                const user = feedbackUser.value.trim() || 'Anonymous';
+                const msg = feedbackMessage.value.trim();
+                return `[${type}] from ${user}\n${msg}`;
+            };
+
+            const btnFeedback = document.getElementById('btn-feedback');
+            if (btnFeedback) {
+                btnFeedback.addEventListener('click', () => {
+                    feedbackModal.classList.remove('hidden');
+                });
+            }
+            document.getElementById('btn-close-feedback').addEventListener('click', () => {
+                feedbackModal.classList.add('hidden');
+            });
+            document.getElementById('btn-copy-feedback').addEventListener('click', () => {
+                if (!feedbackMessage.value.trim()) {
+                    showBanner('Please enter a suggestion or error description first.');
+                    return;
+                }
+                const temp = document.createElement('textarea');
+                temp.value = buildFeedbackText();
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showBanner('Feedback report copied to clipboard!', false);
+            });
+            document.getElementById('btn-send-feedback').addEventListener('click', async () => {
+                const msg = feedbackMessage.value.trim();
+                if (!msg) {
+                    showBanner('Please enter a suggestion or error description first.');
+                    return;
+                }
+                const webhookUrl = (FEEDBACK_WEBHOOK_URL || localStorage.getItem('osrs_discord_webhook') || '').trim();
+                if (!webhookUrl || !webhookUrl.startsWith('https://')) {
+                    const temp = document.createElement('textarea');
+                    temp.value = buildFeedbackText();
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    feedbackModal.classList.add('hidden');
+                    showBanner('No Discord webhook set — copied your report to clipboard so you can paste it!', false);
+                    return;
+                }
+                try {
+                    const res = await fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            username: "Corbin's OSRS Flip & Alch Tracker",
+                            embeds: [{
+                                title: `${feedbackType.value}`,
+                                description: msg,
+                                color: feedbackType.value === 'Suggestion' ? 10905190 : 15548997,
+                                fields: [
+                                    { name: 'From', value: feedbackUser.value.trim() || 'Anonymous', inline: true }
+                                ],
+                                timestamp: new Date().toISOString()
+                            }]
+                        })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    feedbackMessage.value = '';
+                    feedbackModal.classList.add('hidden');
+                    showBanner('Thanks! Your feedback was sent to Discord.', false);
+                } catch (e) {
+                    console.error(e);
+                    showBanner('Could not send feedback. Try clicking "Copy Report" instead.');
                 }
             });
 
