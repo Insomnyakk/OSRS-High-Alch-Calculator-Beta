@@ -1270,12 +1270,12 @@
                     const alchBeatsSell = alchVal > 0 && (alchVal - getNatPrice()) > r.netEnch;
                     return `
                         <tr class="hover:bg-slate-800/40 transition">
-                            <td class="py-3 px-4 font-medium text-white">
+                            <td class="py-3 px-4 font-medium text-white min-w-[190px]">
                                 <div class="flex items-center gap-2.5">
                                     ${renderItemIcon(r.name)}
-                                    <div>
-                                        <div>${r.name} ${alchBeatsSell ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold">Alch &gt; Sell</span>' : ''}</div>
-                                        <div class="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                    <div class="min-w-0">
+                                        <div class="whitespace-nowrap">${r.name} ${alchBeatsSell ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold">Alch &gt; Sell</span>' : ''}</div>
+                                        <div class="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5 whitespace-nowrap">
                                             ${renderItemIcon(state.mappingById[r.gemId]?.name || '')}
                                             <span>${state.mappingById[r.gemId]?.name || 'Gem'} + ${state.mappingById[r.barId]?.name || 'Bar'} + ${r.runeLabel}</span>
                                         </div>
@@ -1351,12 +1351,27 @@
                     const qty = bulk ? bulkQty : Math.floor((mins / 60) * 1500);
                     const profit = target.enchProfit * qty;
                     const cap = (target.unenchBuy + target.runeCost) * qty;
-                    document.getElementById('ench-sub').textContent = `${target.name} • ${formatGp(qty)} enchants`;
-                    document.getElementById('ench-profit').textContent = `${profit >= 0 ? '+' : ''}${formatGp(profit)} gp`;
-                    document.getElementById('ench-capital').textContent = `${formatGp(cap)} gp`;
-                    document.getElementById('ench-roi').textContent = `${cap > 0 ? ((profit / cap) * 100).toFixed(1) : '0.0'}%`;
-                    xpLabel.textContent = 'Total Magic + Crafting XP';
-                    document.getElementById('ench-xp').innerHTML = `${formatGp(qty * target.xp)} <span class="text-[11px] text-slate-400 font-normal">Mag</span> • ${formatGp(qty * (target.craftXp || 0))} <span class="text-[11px] text-pink-300 font-normal">Craft</span>`;
+                    const roiVal = cap > 0 ? (profit / cap) * 100 : 0;
+                    const profitEl = document.getElementById('ench-profit');
+                    const roiEl = document.getElementById('ench-roi');
+                    const useCraftOnly = target.craftProfit > 0 && target.enchProfit <= 0;
+                    const bestUnitProfit = useCraftOnly ? target.craftProfit : target.enchProfit;
+                    const bestUnitCap = useCraftOnly ? target.matCost : (target.unenchBuy + target.runeCost);
+                    const bestTotalProfit = bestUnitProfit * qty;
+                    const bestTotalCap = bestUnitCap * qty;
+                    const bestRoiVal = bestTotalCap > 0 ? (bestTotalProfit / bestTotalCap) * 100 : 0;
+                    document.getElementById('ench-sub').innerHTML = useCraftOnly
+                        ? `${target.name} • ${formatGp(qty)} crafted <span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Craft Only — Don't Enchant</span>`
+                        : `${target.name} • ${formatGp(qty)} enchants`;
+                    profitEl.textContent = `${bestTotalProfit >= 0 ? '+' : ''}${formatGp(bestTotalProfit)} gp`;
+                    profitEl.className = `text-base font-bold font-mono ${bestTotalProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+                    document.getElementById('ench-capital').textContent = `${formatGp(bestTotalCap)} gp`;
+                    roiEl.textContent = `${bestRoiVal.toFixed(1)}%`;
+                    roiEl.className = `text-base font-bold font-mono ${bestRoiVal >= 0 ? 'text-sky-300' : 'text-red-400'}`;
+                    xpLabel.textContent = useCraftOnly ? 'Total Crafting XP' : 'Total Magic + Crafting XP';
+                    document.getElementById('ench-xp').innerHTML = useCraftOnly
+                        ? `${formatGp(qty * (target.craftXp || 0))} <span class="text-[11px] text-pink-300 font-normal">Craft</span>`
+                        : `${formatGp(qty * target.xp)} <span class="text-[11px] text-slate-400 font-normal">Mag</span> • ${formatGp(qty * (target.craftXp || 0))} <span class="text-[11px] text-pink-300 font-normal">Craft</span>`;
                 }
             }
         }
